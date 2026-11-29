@@ -16,12 +16,13 @@ const KIND_LABELS = {
 };
 const REGION_LABELS = { korea: '한국', peru: '페루', global: '전세계' };
 const AUDIENCE_LABELS = { anyone: '누구나', student: '학생', new: '신규 가입', existing: '기존 가입', startup: '스타트업' };
-const CARD_LABELS = { shinhan: '신한카드' };
+const CARD_LABELS = { shinhan: '신한카드', kb: 'KB국민카드', hana: '하나카드' };
 const STATUS_LABELS = { official: '공식 확인', check: '확인 필요' };
 
 // 섹션을 나눠 서로 다른 기간·성격의 혜택을 한 줄로 비교하지 않는다.
 const SECTIONS = [
-  { key: 'recurring', label: '기간형 할인', hint: '실제 적용 기간 동안의 절감액' },
+  { key: 'recurring', label: '기간형 할인', hint: '정해진 기간 동안의 절감액' },
+  { key: 'monthly', label: '월 반복 할인', hint: '매월 반복되는 결제 할인 (기간형·1회성과 합산하지 않음)' },
   { key: 'once', label: '1회성 혜택', hint: '캐시백·특별 크레딧 (액면가는 구독료 절감과 별도)' },
   { key: 'usage', label: '금액 환산 불가', hint: '사용량·기능 혜택' },
   { key: 'closed', label: '마감된 혜택', hint: '신청 마감 또는 혜택 종료' }
@@ -97,6 +98,7 @@ function sectionOf(item) {
   if (isExpired(item)) return 'closed';
   if (item.savingType === 'usage') return 'usage';
   if (item.savingType === 'subscription') return 'recurring';
+  if (item.savingType === 'discount') return 'monthly';
   return 'once';
 }
 
@@ -146,6 +148,7 @@ function matches(item) {
 }
 
 function ddayBadge(item) {
+  if (item.ongoing) return el('span', 'tag subs-dday', '상시');
   const deadline = deadlineOf(item);
   if (deadline) {
     const days = daysUntil(deadline.date);
@@ -167,6 +170,18 @@ function savingBlock(item) {
     box.append(el('small', '', percent
       ? '토큰 단가 할인이라 실제 절감액은 사용량에 따라 달라집니다.'
       : '정가 대비 금액 절감이 아니라 사용량이 늘어나는 혜택입니다.'));
+    return box;
+  }
+  if (item.savingType === 'discount') {
+    const original = item.savingOriginal;
+    box.append(el('span', 'subs-price-label', '월 반복 할인'));
+    const amount = el('div', 'subs-amount');
+    amount.append(el('strong', '', original && finite(original.amount)
+      ? `최대 ${Number(original.amount).toLocaleString('ko-KR')}원`
+      : `최대 ${usd(item.savingUsd)}`));
+    if (original && finite(original.amount)) amount.append(el('span', 'chip subs-estimate', `≈ ${usd(item.savingUsd)}`));
+    box.append(amount);
+    box.append(el('small', '', '매월 반복되는 할인입니다. 1회성 캐시백과 합산하지 않습니다.'));
     return box;
   }
   if (item.savingType === 'cashback') {

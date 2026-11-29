@@ -124,6 +124,33 @@ const FIXTURE = {
       caveat: '구독료 절감이 아닌 사용 크레딧입니다.'
     },
     {
+      id: 'monthly-discount',
+      eventId: 'kb-2026-11',
+      exclusiveGroup: null,
+      stackable: true,
+      services: ['chatgpt', 'claude'],
+      title: 'KB 월 반복 할인',
+      kind: 'payment',
+      savingType: 'discount',
+      baselineUsd: null,
+      actualPriceUsd: null,
+      savingPeriodMonths: 1,
+      savingUsd: 2.25,
+      savingPercent: null,
+      faceValueUsd: null,
+      savingOriginal: { currency: 'KRW', amount: 3000, fxRate: 1350, fxAsOf: '2026-11-28', fxSource: 'https://example.com/fx' },
+      eligibility: { audience: ['anyone'], regions: ['korea'], cards: ['kb'], verification: null },
+      applyBy: null,
+      endsAt: null,
+      deadlineUnknown: false,
+      ongoing: true,
+      evidenceType: 'terms',
+      status: 'official',
+      url: 'https://example.com/kb',
+      verifiedAt: '2026-11-29',
+      caveat: '월 최대 3,000원 반복 할인입니다.'
+    },
+    {
       id: 'usage-bonus',
       eventId: 'usage-2026-11',
       exclusiveGroup: null,
@@ -217,13 +244,13 @@ async function mockDeals(page, { body = FIXTURE, status = 200 } = {}) {
 test('혜택을 유형별 섹션과 지표로 보여준다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  await expect(page.locator('.subs-card')).toHaveCount(7);
-  await expect(page.locator('#subsResultCount')).toHaveText('7개');
-  await expect(page.locator('#availableCount')).toHaveText('5');
-  await expect(page.locator('#pricedCount')).toHaveText('3');
+  await expect(page.locator('.subs-card')).toHaveCount(8);
+  await expect(page.locator('#subsResultCount')).toHaveText('8개');
+  await expect(page.locator('#availableCount')).toHaveText('6');
+  await expect(page.locator('#pricedCount')).toHaveText('4');
   await expect(page.locator('#endingCount')).toHaveText('3');
   await expect(page.locator('.subs-section-head h2')).toContainText([
-    '기간형 할인', '1회성 혜택', '금액 환산 불가', '마감된 혜택'
+    '기간형 할인', '월 반복 할인', '1회성 혜택', '금액 환산 불가', '마감된 혜택'
   ]);
   const student = page.locator('[data-subs-id="student-plus-12m"]');
   await expect(student).toContainText('학생 혜택 종료 후 갱신가');
@@ -249,7 +276,7 @@ test('마감된 혜택은 이용 가능 집계에서 빠지고 마감 섹션에 
   const closed = page.locator('.subs-section').filter({ hasText: '마감된 혜택' });
   await expect(closed.locator('.subs-card')).toHaveCount(1);
   await expect(closed.locator('.subs-card')).toContainText('신청 마감');
-  await expect(page.locator('#availableCount')).toHaveText('5');
+  await expect(page.locator('#availableCount')).toHaveText('6');
 });
 
 test('신청 마감이 없으면 혜택 종료일로 D-day를 표시한다', async ({ page }) => {
@@ -260,6 +287,18 @@ test('신청 마감이 없으면 혜택 종료일로 D-day를 표시한다', asy
   await expect(card.locator('.subs-dday')).toHaveClass(/soon/);
 });
 
+test('상시 반복 할인은 상시 배지를 달고 마감 임박에서 제외된다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  const card = page.locator('[data-subs-id="monthly-discount"]');
+  await expect(card.locator('.subs-dday')).toHaveText('상시');
+  await expect(card).toContainText('월 반복 할인');
+  await expect(card).toContainText('최대 3,000원');
+  await expect(page.locator('#endingCount')).toHaveText('3');
+  const monthly = page.locator('.subs-section').filter({ hasText: '월 반복 할인' });
+  await expect(monthly.locator('.subs-card')).toHaveCount(1);
+});
+
 test('대상·유형 필터와 초기화가 동작한다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
@@ -268,7 +307,7 @@ test('대상·유형 필터와 초기화가 동작한다', async ({ page }) => {
   await page.locator('#subsKind').selectOption('cashback');
   await expect(page.locator('.subs-card')).toHaveCount(0);
   await page.locator('#subsReset').click();
-  await expect(page.locator('.subs-card')).toHaveCount(7);
+  await expect(page.locator('.subs-card')).toHaveCount(8);
 });
 
 test('복수 서비스 혜택이 각 서비스 필터에 나타난다', async ({ page }) => {

@@ -32,6 +32,8 @@
 | 7 | opencode-flash-50 | OpenCode Gemini 3.6~3.8 Flash 50% 단가 할인 | 입력 $1.50→$0.75, 출력 $7.50→$3.75 | 없음(종료일만) | 2026-12-31 | official | pricing |
 | 8 | opencode-deepseek-60 | OpenCode DeepSeek V4.1 Flash 60% 단가 할인 | 입력 $0.30→$0.12, 출력 $1.20→$0.48 | 없음 | 종료일 미표기 | official | pricing |
 | 9 | opencode-free-models | OpenCode 한시 무료 모델 | 토큰 무료(기간 한정) | 없음 | 종료일 미표기 | official | pricing |
+| 10 | kb-needpay-ai-10 | KB NEED Pay AI 구독 10% 할인(월 반복) | 월 최대 3,000원(2만 원 이상 결제) | 상시(카드 보유) | 상시 | official | terms |
+| 11 | hana-travlgo-5 | 하나 트래블GO 해외 온라인 $5 캐시백 | USD 5 이상 결제 시 최대 $5 | 2026-11-30 | 2026-11-30 | official | promo |
 
 ### 근거 URL
 
@@ -53,12 +55,19 @@
 - 금액 환산 불가(`usage`): `savingUsd: null`. 카드에 "금액 환산 불가"로 표시.
 - 상단에는 총 절감액을 표시하지 않고 `이용 가능 / 금액 확인 / 마감 임박(D-7)` 건수만 보여준다.
 
+## 카드 혜택 근거
+
+- 신한카드: https://www.shinhancard.com/pconts/html/benefit/event/2014681_2239.html
+- KB국민카드 상품 페이지: https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?allianceCode=09800&mainCC=b
+- KB국민카드 상품설명서(2026-11-05 개정): https://img2.kbcard.com/obj/card/download/09800__prdctOpmn_20261105.pdf — "AI구독 Chat GPT, Claude", "AI구독/인앱결제/해외 10% 할인", "AI구독/인앱결제/해외 - 3천원" 확인
+- 하나카드 트래블GO 이벤트: https://m.hanacard.co.kr/MKEVT1010M.web?EVN_SEQ=60608 — 2026-10-12~11-30, 해외 온라인 USD 5 이상 100% 캐시백(1인 1회, 최대 USD 5), 대상 AI/구독 OPEN AI·Claude
+
 ## 확인하지 못한 영역
 
 | 영역 | 결과 | 내용 |
 | --- | --- | --- |
 | 학생 혜택 상세 | partial | Google AI Plus 학생 12개월 무료(한국) 확인. AI Pro 학생 할인은 한국 대상에서 제외. ChatGPT·Claude·Cursor·OpenCode는 상시 학생 할인이 확인되지 않음(Cursor는 캠퍼스 이벤트성, Claude Startups는 모집 중단) |
-| 국내 다른 카드사 | unknown | KB·삼성·현대·롯데·하나의 AI 구독 캐시백은 확인하지 못함 |
+| 국내 다른 카드사 | partial | KB NEED Pay(10%, 월 3,000원)·하나 트래블GO($5)는 확인. 삼성·현대·롯데카드 이벤트는 확인하지 못함 |
 | 연말 프로모션 | unknown | 블랙프라이데이·연말 한시 프로모는 확인하지 못함 |
 | 페루 결제 혜택 | unknown | PEN 청구 가능 여부와 현지 카드·은행 프로모는 확인하지 못함 |
 | 스타트업 크레딧 | unknown | OpenAI·Anthropic·Google for Startups 크레딧 금액·자격은 확인하지 못함 |

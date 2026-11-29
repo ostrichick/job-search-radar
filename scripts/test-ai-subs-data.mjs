@@ -8,10 +8,10 @@ const dataFile = path.join(root, 'public/ai-subs/deals.json');
 
 const SERVICES = ['chatgpt', 'claude', 'gemini', 'cursor', 'opencode'];
 const KINDS = ['trial', 'student', 'promo', 'cashback', 'credits', 'bundle', 'payment'];
-const SAVING_TYPES = ['subscription', 'cashback', 'credit', 'usage'];
+const SAVING_TYPES = ['subscription', 'cashback', 'credit', 'usage', 'discount'];
 const AUDIENCES = ['anyone', 'student', 'new', 'existing', 'startup'];
 const REGIONS = ['korea', 'peru', 'global'];
-const CARDS = ['shinhan'];
+const CARDS = ['shinhan', 'kb', 'hana'];
 const EVIDENCE = ['pricing', 'promo', 'terms', 'community'];
 const STATUSES = ['official', 'check'];
 const CURRENCIES = ['KRW', 'PEN'];
@@ -116,7 +116,13 @@ for (const [index, item] of data.items.entries()) {
   assert.ok(item.applyBy === null || isDateOnly(item.applyBy), `${where} applyBy must be a real date or null`);
   assert.ok(item.endsAt === null || isDateOnly(item.endsAt), `${where} endsAt must be a real date or null`);
   assert.equal(typeof item.deadlineUnknown, 'boolean', `${where} deadlineUnknown must be a boolean`);
-  if (item.applyBy === null) {
+  assert.ok(item.ongoing === undefined || typeof item.ongoing === 'boolean', `${where} ongoing must be a boolean`);
+  if (item.ongoing) {
+    assert.equal(item.applyBy, null, `${where} ongoing benefit must not have applyBy`);
+    assert.equal(item.endsAt, null, `${where} ongoing benefit must not have endsAt`);
+    assert.equal(item.deadlineUnknown, false, `${where} ongoing benefit must not be marked deadlineUnknown`);
+  }
+  if (item.applyBy === null && !item.ongoing) {
     assert.equal(item.deadlineUnknown, true, `${where} missing applyBy must be marked deadlineUnknown`);
   }
   if (isDateOnly(item.applyBy) && isDateOnly(item.endsAt)) {
@@ -154,6 +160,14 @@ for (const [index, item] of data.items.entries()) {
       const original = item.savingOriginal;
       assert.ok(close(item.savingUsd, original.amount / original.fxRate), `${where} savingUsd must match the original amount at the stored FX rate`);
     }
+  }
+  if (item.savingType === 'discount') {
+    assert.ok(isNumber(item.savingUsd) && item.savingUsd > 0, `${where} recurring discount needs savingUsd`);
+    assert.equal(item.savingPercent, null, `${where} recurring discount must not fake a one-off ratio`);
+    assert.equal(item.baselineUsd, null, `${where} recurring discount must not carry baselineUsd`);
+    assert.equal(item.actualPriceUsd, null, `${where} recurring discount must not carry actualPriceUsd`);
+    assert.equal(item.faceValueUsd, null, `${where} recurring discount must not carry faceValueUsd`);
+    assert.ok(Number.isInteger(item.savingPeriodMonths) && item.savingPeriodMonths >= 1 && item.savingPeriodMonths <= 12, `${where} recurring discount needs a 1..12 month window`);
   }
   if (item.savingType === 'credit') {
     assert.ok(isNumber(item.faceValueUsd), `${where} credit needs faceValueUsd`);
