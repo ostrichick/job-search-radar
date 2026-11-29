@@ -10,8 +10,8 @@ const SERVICES = ['chatgpt', 'claude', 'gemini', 'cursor', 'opencode'];
 const KINDS = ['trial', 'student', 'promo', 'cashback', 'credits', 'bundle', 'payment'];
 const SAVING_TYPES = ['subscription', 'cashback', 'credit', 'usage', 'discount'];
 const AUDIENCES = ['anyone', 'student', 'new', 'existing', 'startup'];
-const REGIONS = ['korea', 'peru', 'global'];
-const CARDS = ['shinhan', 'kb', 'hana'];
+const REGIONS = ['korea', 'peru', 'global', 'limited'];
+const CARDS = ['shinhan', 'kb', 'hana', 'okx', 'lotte', 'samsung'];
 const EVIDENCE = ['pricing', 'promo', 'terms', 'community'];
 const STATUSES = ['official', 'check'];
 const CURRENCIES = ['KRW', 'PEN'];
@@ -59,6 +59,23 @@ for (const [index, note] of data.researchNotes.entries()) {
   assert.ok(typeof note.area === 'string' && note.area.trim(), `researchNotes[${index}] area is required`);
   assert.ok(['partial', 'none', 'full'].includes(note.result), `researchNotes[${index}] result is invalid`);
   assert.ok(typeof note.note === 'string' && note.note.trim(), `researchNotes[${index}] note is required`);
+}
+assert.ok(Array.isArray(data.sources) && data.sources.length > 0, 'sources must be a non-empty array so coverage gaps stay visible');
+const REQUIRED_CHANNELS = ['official', 'card_kr', 'card_global', 'community', 'regional'];
+const seenSources = new Set();
+for (const [index, source] of data.sources.entries()) {
+  assert.ok(source && typeof source === 'object', `sources[${index}] must be an object`);
+  assert.ok(REQUIRED_CHANNELS.includes(source.channel), `sources[${index}] channel must be one of ${REQUIRED_CHANNELS.join('|')}`);
+  assert.ok(typeof source.name === 'string' && source.name.trim(), `sources[${index}] name is required`);
+  assert.ok(['done', 'partial', 'gap'].includes(source.result), `sources[${index}] result must be done|partial|gap`);
+  assert.ok(isDateOnly(source.lastChecked), `sources[${index}] lastChecked must be a real date`);
+  assert.ok(source.lastChecked <= KST_TODAY, `sources[${index}] lastChecked must not be in the future`);
+  const key = `${source.channel}:${source.name}`;
+  assert.ok(!seenSources.has(key), `sources[${index}] duplicates ${key}`);
+  seenSources.add(key);
+}
+for (const channel of REQUIRED_CHANNELS) {
+  assert.ok(data.sources.some((source) => source.channel === channel), `sources must cover the ${channel} channel`);
 }
 
 const seenIds = new Set();

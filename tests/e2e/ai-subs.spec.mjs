@@ -17,6 +17,10 @@ const FIXTURE = {
     { area: 'claude', result: 'none', note: 'Claude 전용 프로모션은 확인하지 못했습니다.' },
     { area: 'peru', result: 'partial', note: '페루 현지 카드 프로모는 확인하지 못했습니다.' }
   ],
+  sources: [
+    { channel: 'official', name: '서비스 공식 요금', detail: '5개 서비스 확인', lastChecked: '2026-11-29', result: 'done' },
+    { channel: 'community', name: '커뮤니티', detail: '레딧 정기 스캔 미구축', lastChecked: '2026-11-29', result: 'gap' }
+  ],
   items: [
     {
       id: 'student-plus-12m',
@@ -86,6 +90,7 @@ const FIXTURE = {
       savingUsd: 2.22,
       savingPercent: null,
       faceValueUsd: null,
+      rewardLabel: '네이버페이 포인트',
       savingOriginal: { currency: 'KRW', amount: 3000, fxRate: 1350, fxAsOf: '2026-11-28', fxSource: 'https://example.com/fx' },
       eligibility: { audience: ['anyone'], regions: ['korea'], cards: ['shinhan'], verification: null },
       applyBy: KST(5),
@@ -118,7 +123,7 @@ const FIXTURE = {
       endsAt: null,
       deadlineUnknown: false,
       evidenceType: 'promo',
-      status: 'official',
+      status: 'check',
       url: 'https://example.com/credit',
       verifiedAt: '2026-11-29',
       caveat: '구독료 절감이 아닌 사용 크레딧입니다.'
@@ -246,7 +251,8 @@ test('혜택을 유형별 섹션과 지표로 보여준다', async ({ page }) =>
   await page.goto('/ai-subs/');
   await expect(page.locator('.subs-card')).toHaveCount(8);
   await expect(page.locator('#subsResultCount')).toHaveText('8개');
-  await expect(page.locator('#availableCount')).toHaveText('6');
+  await expect(page.locator('#availableCount')).toHaveText('5');
+  await expect(page.locator('#checkCount')).toHaveText('1');
   await expect(page.locator('#pricedCount')).toHaveText('4');
   await expect(page.locator('#endingCount')).toHaveText('3');
   await expect(page.locator('.subs-section-head h2')).toContainText([
@@ -268,6 +274,7 @@ test('1회성 혜택은 캐시백 다음에 크레딧을, 각각 금액순으로
   expect(ids).toEqual(['cashback-large', 'cashback-small', 'credit-bonus']);
   await expect(once.locator('[data-subs-id="credit-bonus"]')).toContainText('액면가');
   await expect(once.locator('[data-subs-id="credit-bonus"]')).toContainText('$25');
+  await expect(once.locator('[data-subs-id="cashback-small"]')).toContainText('네이버페이 포인트');
 });
 
 test('마감된 혜택은 이용 가능 집계에서 빠지고 마감 섹션에 남는다', async ({ page }) => {
@@ -276,7 +283,7 @@ test('마감된 혜택은 이용 가능 집계에서 빠지고 마감 섹션에 
   const closed = page.locator('.subs-section').filter({ hasText: '마감된 혜택' });
   await expect(closed.locator('.subs-card')).toHaveCount(1);
   await expect(closed.locator('.subs-card')).toContainText('신청 마감');
-  await expect(page.locator('#availableCount')).toHaveText('6');
+  await expect(page.locator('#availableCount')).toHaveText('5');
 });
 
 test('신청 마감이 없으면 혜택 종료일로 D-day를 표시한다', async ({ page }) => {
@@ -360,6 +367,16 @@ test('조사하지 못한 영역을 화면에 표시한다', async ({ page }) =>
   await expect(page.locator('#subsNoteList')).toContainText('페루 · 부분 확인');
 });
 
+test('점검 범위와 미확인 경로를 드러낸다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  const sources = page.locator('#subsSources');
+  await expect(sources).toBeVisible();
+  await expect(page.locator('#subsSourceList li')).toHaveCount(2);
+  await expect(sources).toContainText('서비스 공식 요금 · 확인 완료');
+  await expect(sources).toContainText('커뮤니티 · 미확인');
+});
+
 test('혜택이 0건이어도 정상 상태로 표시한다', async ({ page }) => {
   await mockDeals(page, { body: { ...FIXTURE, items: [] } });
   await page.goto('/ai-subs/');
@@ -377,6 +394,7 @@ test('deals.json이 404면 오류 문구를 표시한다', async ({ page }) => {
   await expect(page.locator('#subsEmptyMessage')).toHaveText(ERROR_MESSAGE);
   await expect(page.locator('.subs-card')).toHaveCount(0);
   await expect(page.locator('#availableCount')).toHaveText('-');
+  await expect(page.locator('#checkCount')).toHaveText('-');
 });
 
 test('잘못된 JSON이면 예외 없이 오류 문구를 표시한다', async ({ page }) => {

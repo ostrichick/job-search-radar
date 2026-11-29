@@ -34,6 +34,9 @@
 | 9 | opencode-free-models | OpenCode 한시 무료 모델 | 토큰 무료(기간 한정) | 없음 | 종료일 미표기 | official | pricing |
 | 10 | kb-needpay-ai-10 | KB NEED Pay AI 구독 10% 할인(월 반복) | 월 최대 3,000원(2만 원 이상 결제) | 상시(카드 보유) | 상시 | official | terms |
 | 11 | hana-travlgo-5 | 하나 트래블GO 해외 온라인 $5 캐시백 | USD 5 이상 결제 시 최대 $5 | 2026-11-30 | 2026-11-30 | official | promo |
+| 12 | okx-card-subscription-50 | OKX Card 구독 캐시백 50% | 월 최대 $10(서비스 합산) | 마감 미확인 | 마감 미확인 | check | terms |
+| 13 | lotte-mastercard-claude-points | 롯데카드 마스터카드 Claude 결제 포인트 | 누적 2만/4만 원 → 1만/2만 포인트 | 2026-12-31 | 2026-12-31 | official | promo |
+| 14 | samsung-biz-id-select-ai | 삼성 BIZ iD SELECT AI 워크툴 20% 할인 | 통합 월 최대 6만 원 | 상시(카드 보유) | 상시 | check | terms |
 
 ### 근거 URL
 
@@ -61,13 +64,26 @@
 - KB국민카드 상품 페이지: https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?allianceCode=09800&mainCC=b
 - KB국민카드 상품설명서(2026-11-05 개정): https://img2.kbcard.com/obj/card/download/09800__prdctOpmn_20261105.pdf — "AI구독 Chat GPT, Claude", "AI구독/인앱결제/해외 10% 할인", "AI구독/인앱결제/해외 - 3천원" 확인
 - 하나카드 트래블GO 이벤트: https://m.hanacard.co.kr/MKEVT1010M.web?EVN_SEQ=60608 — 2026-10-12~11-30, 해외 온라인 USD 5 이상 100% 캐시백(1인 1회, 최대 USD 5), 대상 AI/구독 OPEN AI·Claude
+- OKX Card 구독 캐시백: https://okx.com/en-us/help/whats-the-okx-card-subscription-cashback — 50% back, 월 최대 $10, 첫 거래 전 사용자·선택 지역, 앱스토어 결제 제외. 한국 발급 가능 여부는 공개 자료로 미확인
+- 롯데카드: https://www.lottecard.co.kr/app/LPBNFDA_V300.lc?evnBultSeq=11391 — 2026-11-06~12-31, 마스터 개인 신용카드 Claude 외화결제 누적 2만/4만 원 → 1만/2만 네이버페이 포인트
+- 삼성카드 BIZ iD SELECT: https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1919 — 비즈팩 4 선택 시 AI 워크툴·인앱 20% 할인, 통합 월 6만 원
+
+## 커뮤니티 스캔 기록 (2026-11-29)
+
+| 채널 | 확인 내용 | 검증 |
+| --- | --- | --- |
+| Reddit | r/ChatGPT의 Bybit 카드 구독 50% 캐시백 후기(https://www.reddit.com/r/ChatGPT/comments/1oqzjnf/found_a_legit_way_to_make_my_chatgpt_subscription/) | 공식 약관 미확인 → 데이터 미게시 |
+| X | OKX Card 50% 캐시백 게시물(https://x.com/okx/status/2089979325948785024, https://x.com/rapperr111/status/2119377548497088594) | OKX 공식 도움말로 확인 → `check`로 게시(한국 발급 미확인) |
+| 국내 커뮤니티 | svrforum 카드사별 AI 구독 혜택 정리(https://svrforum.com/ai/3115810), 카드티라노 이벤트 정리(https://cardtyranno.com/tip-42) | 카드사 공식 페이지로 재확인 후 게시 |
+| Revolut | 공식 약관에서 ChatGPT Go 3~12개월 무료(등급별) 확인 | Revolut 미지원 국가(한국) → 데이터 미게시 |
+| 현대카드 | 10월 캐시백 이벤트는 종료, 11월 이벤트는 공식 페이지에서 확인 못함 | 미게시 |
 
 ## 확인하지 못한 영역
 
 | 영역 | 결과 | 내용 |
 | --- | --- | --- |
 | 학생 혜택 상세 | partial | Google AI Plus 학생 12개월 무료(한국) 확인. AI Pro 학생 할인은 한국 대상에서 제외. ChatGPT·Claude·Cursor·OpenCode는 상시 학생 할인이 확인되지 않음(Cursor는 캠퍼스 이벤트성, Claude Startups는 모집 중단) |
-| 국내 다른 카드사 | partial | KB NEED Pay(10%, 월 3,000원)·하나 트래블GO($5)는 확인. 삼성·현대·롯데카드 이벤트는 확인하지 못함 |
+| 국내 다른 카드사 | partial | KB NEED Pay(10%, 월 3,000원)·하나 트래블GO($5)·롯데(Claude 1만/2만 포인트)·삼성 BIZ iD SELECT(20%, 월 6만 원) 확인. 현대는 10월 이벤트 종료 후 11월 이벤트를 확인하지 못함 |
 | 연말 프로모션 | unknown | 블랙프라이데이·연말 한시 프로모는 확인하지 못함 |
 | 페루 결제 혜택 | unknown | PEN 청구 가능 여부와 현지 카드·은행 프로모는 확인하지 못함 |
 | 스타트업 크레딧 | unknown | OpenAI·Anthropic·Google for Startups 크레딧 금액·자격은 확인하지 못함 |

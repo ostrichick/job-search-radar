@@ -57,6 +57,12 @@
 .subs-notes ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
 .subs-notes strong { color: var(--text-strong); }
 .subs-notes[hidden] { display: none; }
+.subs-sources { margin: var(--space-4) 2px 0; padding: 12px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-subtle); color: var(--text-body); font-size: var(--text-caption); line-height: 1.6; }
+.subs-sources summary { cursor: pointer; color: var(--text-strong); font-weight: 800; }
+.subs-sources summary span { color: var(--text-faint); font-weight: 400; }
+.subs-sources ul { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 18px; }
+.subs-sources strong { color: var(--text-strong); }
+.subs-sources[hidden] { display: none; }
 
 /* app-shell.css가 마지막에 로드되므로 브레이크포인트를 동일하게 맞춘다 */
 @media (max-width: 1100px) {

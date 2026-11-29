@@ -8,8 +8,7 @@
     "note": "결제 시점 환율과 다를 수 있는 참고값입니다."
   },
   "disclaimer": "혜택은 조건·기간이 정해져 있습니다. 신청 전 공식 페이지에서 자격과 마감을 다시 확인하세요. 표시 금액은 확인 시점 기준입니다.",
-  "researchNotes": [
-    {
+  "researchNotes": [    {
       "area": "claude",
       "result": "none",
       "note": "Claude는 공개된 한시 프로모션이나 전용 카드 캐시백을 확인하지 못했습니다. 신한카드 이벤트 대상에는 포함됩니다."
@@ -27,8 +26,15 @@
     {
       "area": "payment",
       "result": "partial",
-      "note": "KB NEED Pay의 AI 구독 10% 할인과 하나 트래블GO의 $5 캐시백은 확인했습니다. 해외결제 수수료 면제·환율 우대 카드 상품과 다른 카드사(삼성·현대·롯데) 이벤트는 확인하지 못했습니다."
+      "note": "KB NEED Pay·하나 트래블GO·롯데·삼성 카드 혜택을 확인했습니다. 현대카드 11월 이벤트, Bybit·Revolut 카드, 해외결제 수수료 면제 상품은 확인하지 못했습니다."
     }
+  ],
+  "sources": [
+    { "channel": "official", "name": "서비스 공식 요금·약관", "detail": "ChatGPT·Claude·Gemini·Cursor·OpenCode", "lastChecked": "2026-11-29", "result": "done" },
+    { "channel": "card_kr", "name": "국내 카드사", "detail": "신한·KB·하나·롯데·삼성 확인 / 현대는 10월 이벤트 종료 후 11월 이벤트 미확인", "lastChecked": "2026-11-29", "result": "partial" },
+    { "channel": "card_global", "name": "해외 카드", "detail": "OKX 확인(한국 발급 미확인) / Bybit은 후기만 확인하고 공식 약관 미확인 / Revolut은 ChatGPT Go 무료 혜택 확인했으나 한국 미지원", "lastChecked": "2026-11-29", "result": "partial" },
+    { "channel": "community", "name": "커뮤니티", "detail": "레딧 r/ChatGPT·X·svrforum·카드티라노 수동 확인 / 정기 스캔 미구축", "lastChecked": "2026-11-29", "result": "partial" },
+    { "channel": "regional", "name": "페루", "detail": "학생 혜택만 확인 / 현지 카드·프로모 미확인", "lastChecked": "2026-11-29", "result": "gap" }
   ],
   "items": [
     {
@@ -408,6 +414,115 @@
       "url": "https://opencode.ai/docs/console/models/",
       "verifiedAt": "2026-11-29",
       "caveat": "Beam Free·Hy4 flash Free·Flint 40B Free·DeepSeek V4.1 Flash Free·Iceman Free 등이 기간 한정으로 무료입니다. 종료일은 공지되지 않았고, 일부 모델은 데이터 보존·학습 조항이 다릅니다."
+    },
+    {
+      "id": "okx-card-subscription-50",
+      "eventId": "okx-card-subscription-2026",
+      "exclusiveGroup": null,
+      "stackable": true,
+      "services": ["chatgpt", "claude"],
+      "title": "OKX Card 구독 캐시백 50% (월 최대 $10)",
+      "kind": "cashback",
+      "savingType": "discount",
+      "baselineUsd": null,
+      "actualPriceUsd": null,
+      "savingPeriodMonths": 1,
+      "savingUsd": 10,
+      "savingPercent": null,
+      "faceValueUsd": null,
+      "savingOriginal": null,
+      "eligibility": {
+        "audience": ["new"],
+        "regions": ["limited"],
+        "cards": ["okx"],
+        "verification": null
+      },
+      "applyBy": null,
+      "endsAt": null,
+      "deadlineUnknown": true,
+      "ongoing": false,
+      "evidenceType": "terms",
+      "status": "check",
+      "url": "https://okx.com/en-us/help/whats-the-okx-card-subscription-cashback",
+      "verifiedAt": "2026-11-29",
+      "caveat": "OKX Card로 ChatGPT·Claude 월 구독을 공식 웹사이트에서 결제하면 50%를 USDG로 돌려줍니다(서비스 합산 월 최대 $10). 아직 카드 거래가 없는 사용자·선택 지역 한정이고 앱에서 옵트인해야 하며, 앱스토어·구글플레이 결제는 제외됩니다. 한국 거주자의 발급 가능 여부는 공개 공식 자료로 확인되지 않았습니다."
+    },
+    {
+      "id": "lotte-mastercard-claude-points",
+      "eventId": "lotte-claude-2026-11",
+      "exclusiveGroup": null,
+      "stackable": true,
+      "services": ["claude"],
+      "title": "롯데카드 마스터카드 Claude 결제 네이버페이 포인트",
+      "kind": "cashback",
+      "savingType": "cashback",
+      "baselineUsd": null,
+      "actualPriceUsd": null,
+      "savingPeriodMonths": 1,
+      "savingUsd": 14.98,
+      "savingPercent": null,
+      "faceValueUsd": null,
+      "rewardLabel": "네이버페이 포인트",
+      "maxReward": true,
+      "savingOriginal": {
+        "currency": "KRW",
+        "amount": 20000,
+        "fxRate": 1335.09,
+        "fxAsOf": "2026-11-28",
+        "fxSource": "https://open.er-api.com/v6/latest/USD"
+      },
+      "eligibility": {
+        "audience": ["anyone"],
+        "regions": ["korea"],
+        "cards": ["lotte"],
+        "verification": null
+      },
+      "applyBy": "2026-12-31",
+      "endsAt": "2026-12-31",
+      "deadlineUnknown": false,
+      "evidenceType": "promo",
+      "status": "official",
+      "url": "https://www.lottecard.co.kr/app/LPBNFDA_V300.lc?evnBultSeq=11391",
+      "verifiedAt": "2026-11-29",
+      "caveat": "2026-11-06~12-31, 응모 필수. 롯데 마스터 개인 신용카드로 Claude AI 구독료를 외화결제했을 때 누적 2만 원 이상 10,000포인트, 4만 원 이상 20,000포인트 중 큰 구간 1개만 지급합니다. 인앱결제·간편결제·국내 결제는 제외되고 포인트는 2027-01-31까지 문자로 지급됩니다."
+    },
+    {
+      "id": "samsung-biz-id-select-ai",
+      "eventId": "samsung-biz-ai-2026",
+      "exclusiveGroup": null,
+      "stackable": true,
+      "services": ["chatgpt", "claude"],
+      "title": "삼성 BIZ iD SELECT AI 워크툴 20% 할인",
+      "kind": "payment",
+      "savingType": "discount",
+      "baselineUsd": null,
+      "actualPriceUsd": null,
+      "savingPeriodMonths": 1,
+      "savingUsd": 44.94,
+      "savingPercent": null,
+      "faceValueUsd": null,
+      "savingOriginal": {
+        "currency": "KRW",
+        "amount": 60000,
+        "fxRate": 1335.09,
+        "fxAsOf": "2026-11-28",
+        "fxSource": "https://open.er-api.com/v6/latest/USD"
+      },
+      "eligibility": {
+        "audience": ["anyone"],
+        "regions": ["korea"],
+        "cards": ["samsung"],
+        "verification": null
+      },
+      "applyBy": null,
+      "endsAt": null,
+      "deadlineUnknown": false,
+      "ongoing": true,
+      "evidenceType": "terms",
+      "status": "check",
+      "url": "https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1919",
+      "verifiedAt": "2026-11-29",
+      "caveat": "개인 및 개인사업자 모두 발급 가능한 카드입니다(삼성 공식). SELECT 비즈팩 4(AI 워크툴·인앱 결제 20% 할인)를 선택하면 ChatGPT·Claude·Adobe·Midjourney 등이 대상이며, 통합 월 할인 한도는 6만 원입니다. 연회비는 해외겸용 본인 30,000원이고, 전월 실적·세부 제외 조건은 상품설명서에서 확인해야 합니다."
     }
   ]
 }

@@ -14,9 +14,9 @@ const KIND_LABELS = {
   free: '무료', trial: '체험', student: '학생', promo: '프로모션',
   cashback: '캐시백', credits: '크레딧', bundle: '번들', annual: '주기 할인', payment: '결제 혜택'
 };
-const REGION_LABELS = { korea: '한국', peru: '페루', global: '전세계' };
+const REGION_LABELS = { korea: '한국', peru: '페루', global: '전세계', limited: '일부 지역 한정' };
 const AUDIENCE_LABELS = { anyone: '누구나', student: '학생', new: '신규 가입', existing: '기존 가입', startup: '스타트업' };
-const CARD_LABELS = { shinhan: '신한카드', kb: 'KB국민카드', hana: '하나카드' };
+const CARD_LABELS = { shinhan: '신한카드', kb: 'KB국민카드', hana: '하나카드', okx: 'OKX Card', lotte: '롯데카드', samsung: '삼성카드' };
 const STATUS_LABELS = { official: '공식 확인', check: '확인 필요' };
 
 // 섹션을 나눠 서로 다른 기간·성격의 혜택을 한 줄로 비교하지 않는다.
@@ -186,12 +186,14 @@ function savingBlock(item) {
   }
   if (item.savingType === 'cashback') {
     const original = item.savingOriginal;
-    box.append(el('span', 'subs-price-label', '1회 캐시백'));
+    box.append(el('span', 'subs-price-label', item.rewardLabel ? '1회 지급' : '1회 캐시백'));
     const amount = el('div', 'subs-amount');
-    amount.append(el('strong', '', original && finite(original.amount)
-      ? `${Number(original.amount).toLocaleString('ko-KR')}원`
-      : usd(item.savingUsd)));
-    if (original && finite(original.amount)) amount.append(el('span', 'chip subs-estimate', `≈ ${usd(item.savingUsd)}`));
+    if (original && finite(original.amount)) {
+      amount.append(el('strong', '', `${item.maxReward ? '최대 ' : ''}${Number(original.amount).toLocaleString('ko-KR')}${item.rewardLabel ? ` ${item.rewardLabel}` : '원'}`));
+      amount.append(el('span', 'chip subs-estimate', `≈ ${usd(item.savingUsd)}`));
+    } else {
+      amount.append(el('strong', '', usd(item.savingUsd)));
+    }
     box.append(amount);
     if (original) box.append(el('small', '', `환율 ${original.fxRate}원/USD · ${formatDate(original.fxAsOf)} 기준 참고값`));
     return box;
@@ -329,10 +331,11 @@ function render() {
 }
 
 function renderMetrics() {
-  // 같은 이벤트(구간·택1 포함)는 1건으로 세어 수치가 부풀지 않게 한다.
+  // 같은 이벤트(구간·택1 포함)는 1건으로 세고, 공식 확인과 확인 필요를 분리한다.
   const active = state.items.filter((item) => !isExpired(item));
   const events = (items) => new Set(items.map((item) => item.eventId)).size;
-  $('availableCount').textContent = String(events(active));
+  $('availableCount').textContent = String(events(active.filter((item) => item.status === 'official')));
+  $('checkCount').textContent = String(events(active.filter((item) => item.status === 'check')));
   $('pricedCount').textContent = String(events(active.filter((item) => item.savingType !== 'usage' && savingValue(item) !== null)));
   $('endingCount').textContent = String(events(active.filter(isEndingSoon)));
 }
@@ -388,6 +391,27 @@ function paintNotes(notes) {
   section.hidden = list.childElementCount === 0;
 }
 
+const SOURCE_RESULTS = { done: '확인 완료', partial: '부분 확인', gap: '미확인' };
+
+// 어떤 경로를 실제로 훑었고 무엇이 비어 있는지 화면에 남긴다.
+function paintSources(sources) {
+  const section = $('subsSources');
+  const list = $('subsSourceList');
+  if (!section || !list) return;
+  list.replaceChildren();
+  if (Array.isArray(sources)) {
+    for (const source of sources) {
+      if (!source || typeof source !== 'object' || !source.name) continue;
+      const item = el('li');
+      item.append(el('strong', '', source.name), document.createTextNode(` · ${SOURCE_RESULTS[source.result] || source.result || '미확인'}`));
+      if (source.detail) item.append(document.createTextNode(` — ${source.detail}`));
+      if (source.lastChecked) item.append(document.createTextNode(` (${formatDate(source.lastChecked)})`));
+      list.append(item);
+    }
+  }
+  section.hidden = list.childElementCount === 0;
+}
+
 function toggleHidden(item) {
   hiddenIds.has(item.id) ? hiddenIds.delete(item.id) : hiddenIds.add(item.id);
   writeSet(HIDDEN_KEY, hiddenIds);
@@ -432,6 +456,7 @@ async function load() {
     paintFreshness(state.updatedAt, state.items.filter((item) => item.status === 'check').length);
     paintFx(state.fx);
     paintNotes(data.researchNotes);
+    paintSources(data.sources);
     if (data.disclaimer) $('subsDisclaimer').textContent = data.disclaimer;
     renderMetrics();
     render();
@@ -443,7 +468,7 @@ async function load() {
     $('subsCards').replaceChildren();
     $('subsEmptyMessage').textContent = ERROR_MESSAGE;
     $('subsEmpty').hidden = false;
-    for (const id of ['availableCount', 'pricedCount', 'endingCount']) $(id).textContent = '-';
+    for (const id of ['availableCount', 'checkCount', 'pricedCount', 'endingCount']) $(id).textContent = '-';
   }
 }
 

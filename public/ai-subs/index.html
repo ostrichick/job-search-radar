@@ -54,7 +54,8 @@
     <p class="data-caveat">최종 확인일 · 요금·할인·캐시백은 수시로 바뀌므로 결제 전 공식 페이지에서 다시 확인하세요.</p>
 
     <section class="overview" aria-label="혜택 현황">
-      <div class="metric"><small>이용 가능</small><strong id="availableCount">-</strong><span>마감 전 이벤트</span></div>
+      <div class="metric"><small>이용 가능</small><strong id="availableCount">-</strong><span>공식 확인 · 마감 전</span></div>
+      <div class="metric"><small>확인 필요</small><strong id="checkCount">-</strong><span>근거 재확인 대상</span></div>
       <div class="metric"><small>금액 확인</small><strong id="pricedCount">-</strong><span>절감액·액면가 확인</span></div>
       <div class="metric"><small>마감 임박</small><strong id="endingCount">-</strong><span>7일 이내 신청 마감 또는 혜택 종료</span></div>
     </section>
@@ -106,6 +107,7 @@
           <option value="korea">한국</option>
           <option value="peru">페루</option>
           <option value="global">전세계</option>
+          <option value="limited">일부 지역 한정</option>
         </select>
       </div>
       <div class="field">
@@ -139,6 +141,10 @@
     <section id="subsEmpty" class="empty" hidden>
       <p id="subsEmptyMessage">지금 확인된 혜택이 없습니다.</p>
     </section>
+    <details id="subsSources" class="subs-sources" hidden>
+      <summary>점검 범위 <span>(무엇을 확인했고 무엇이 비어 있는지)</span></summary>
+      <ul id="subsSourceList"></ul>
+    </details>
     <section id="subsNotes" class="subs-notes" aria-label="조사하지 못한 영역" hidden>
       <h2>조사하지 못한 영역</h2>
       <ul id="subsNoteList"></ul>
