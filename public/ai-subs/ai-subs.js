@@ -16,7 +16,7 @@ const KIND_LABELS = {
 };
 const REGION_LABELS = { korea: '한국', peru: '페루', global: '전세계', limited: '일부 지역 한정' };
 const AUDIENCE_LABELS = { anyone: '누구나', student: '학생', new: '신규 가입', existing: '기존 가입', startup: '스타트업' };
-const CARD_LABELS = { shinhan: '신한카드', kb: 'KB국민카드', hana: '하나카드', okx: 'OKX Card', lotte: '롯데카드', samsung: '삼성카드' };
+const CARD_LABELS = { shinhan: '신한카드', kb: 'KB국민카드', hana: '하나카드', okx: 'OKX Card', lotte: '롯데카드', samsung: '삼성카드', woori: '우리카드' };
 const STATUS_LABELS = { official: '공식 확인', check: '확인 필요' };
 
 // 섹션을 나눠 서로 다른 기간·성격의 혜택을 한 줄로 비교하지 않는다.
