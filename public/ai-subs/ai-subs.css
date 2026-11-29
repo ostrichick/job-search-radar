@@ -1,4 +1,4 @@
-/* AI 구독 비교 페이지 전용 규칙 — 색상은 tokens.css 변수만 사용 */
+/* AI 구독 혜택 페이지 전용 규칙 — 색상은 tokens.css 변수만 사용 */
 .hero-content > div { min-width: 0; }
 
 /* 필터: app-shell의 .filters 그리드와 충돌하지 않도록 페이지 전용 클래스 사용 */
@@ -10,28 +10,36 @@
 .result-head strong { color: var(--text-strong); font-size: 17px; }
 .result-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
+.subs-sections { display: grid; gap: var(--space-6); }
+.subs-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 0 2px 10px; }
+.subs-section-head h2 { margin: 0; color: var(--text-strong); font-size: var(--text-heading); }
+.subs-section-head span { color: var(--text-faint); font-size: var(--text-caption); }
 .subs-grid { align-items: stretch; }
 .subs-card { display: flex; flex-direction: column; min-width: 0; }
 .card.subs-card h3 { margin: var(--space-3) 0 6px; font-size: var(--text-heading); line-height: 1.3; }
 .subs-card h3 a { color: var(--text-strong); text-decoration: none; }
 .subs-card h3 a:hover { text-decoration: underline; }
-.subs-service { margin: 0 0 var(--space-3); color: var(--text-body); font-size: var(--text-caption); font-weight: 800; overflow-wrap: anywhere; }
+.subs-service { margin: 0 0 var(--space-3); color: var(--text-body); font-size: var(--text-caption); font-weight: 800; }
 
 .subs-status.official { background: var(--status-ok-soft); color: var(--status-ok-text); }
 .subs-status.check { background: var(--status-warn-soft); color: var(--status-warn-text); }
-.subs-status.expired { background: var(--state-muted-bg); color: var(--state-muted-text); }
 .tag.subs-kind { background: var(--accent-soft-strong); color: var(--text-accent); }
-.tag.subs-region { background: var(--status-info-soft); color: var(--status-info-text); }
+.tag.subs-exclusive { background: var(--state-muted-bg); color: var(--state-muted-text); }
+.tag.subs-dday { background: var(--status-info-soft); color: var(--status-info-text); font-variant-numeric: tabular-nums; }
+.tag.subs-dday.soon { background: var(--status-warn-soft); color: var(--status-warn-text); }
+.tag.subs-dday.closed { background: var(--state-muted-bg); color: var(--state-muted-text); }
+.tag.subs-dday.unknown { background: var(--surface-subtle); color: var(--text-muted); }
 
 .subs-price { display: grid; gap: 4px; min-width: 0; margin: 0 0 var(--space-3); padding: 10px 12px; border: 1px solid var(--border-base); border-radius: var(--radius-sm); background: var(--surface-subtle); }
 .subs-price-label { color: var(--text-subtle); font-size: var(--text-caption); font-weight: 800; }
-.subs-amount { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.subs-amount strong { color: var(--text-strong); font-size: 19px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.subs-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-width: 0; }
+.subs-amount strong { color: var(--text-strong); font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.subs-baseline { color: var(--text-faint); font-size: var(--text-caption); text-decoration: line-through; }
 .chip.subs-estimate { background: var(--status-info-soft); color: var(--status-info-text); }
 .subs-price small { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
 
 .subs-facts { display: grid; gap: 6px; min-width: 0; margin: 0 0 var(--space-3); }
-.subs-facts > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: baseline; min-width: 0; }
+.subs-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: baseline; min-width: 0; }
 .subs-facts dt { color: var(--text-subtle); font-size: var(--text-caption); font-weight: 800; }
 .subs-facts dd { min-width: 0; margin: 0; color: var(--text-body); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
 
@@ -41,7 +49,6 @@
 .subs-checked { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); }
 .subs-disclaimer { margin: var(--space-4) 2px 0; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.6; }
 .subs-disclaimer:empty { display: none; }
-.subs-approx { color: var(--text-muted); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 .subs-fx { margin: 6px 2px 0; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.6; overflow-wrap: anywhere; }
 .subs-fx a { color: var(--text-accent); }
 .subs-fx[hidden] { display: none; }
@@ -63,4 +70,5 @@
 }
 @media (max-width: 520px) {
   .subs-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subs-facts > div { grid-template-columns: 68px minmax(0, 1fr); }
 }

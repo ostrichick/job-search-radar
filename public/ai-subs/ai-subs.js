@@ -5,16 +5,27 @@ const $ = (id) => document.getElementById(id);
 
 const SEEN_KEY = 'aiSubsSeenIds';
 const HIDDEN_KEY = 'aiSubsHiddenIds';
-const EMPTY_MESSAGE = '표시할 항목이 없습니다.';
-const ERROR_MESSAGE = '요금 데이터를 불러오지 못했습니다. 새로고침 후 다시 확인하세요.';
-const FRESHNESS_NOTE = '항목별 확인일은 카드에서 확인 · 결제 전 원문 재확인';
+const EMPTY_MESSAGE = '지금 확인된 혜택이 없습니다.';
+const ERROR_MESSAGE = '혜택 데이터를 불러오지 못했습니다. 새로고침 후 다시 확인하세요.';
+const FRESHNESS_NOTE = '항목별 확인일은 카드에서 확인 · 신청 전 원문 재확인';
 
 const SERVICE_LABELS = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', cursor: 'Cursor', opencode: 'OpenCode' };
-const KIND_LABELS = { billing: '정기 결제', promo: '프로모션', student: '학생', credits: '크레딧', cashback: '캐시백', payment: '결제 수단' };
+const KIND_LABELS = {
+  free: '무료', trial: '체험', student: '학생', promo: '프로모션',
+  cashback: '캐시백', credits: '크레딧', bundle: '번들', annual: '주기 할인', payment: '결제 혜택'
+};
 const REGION_LABELS = { korea: '한국', peru: '페루', global: '전세계' };
-const BILLING_LABELS = { monthly: '월 결제', annual: '연 결제', 'one-time': '일회성', none: '해당 없음' };
-const STATUS_LABELS = { official: '공식 확인', check: '확인 필요', expired: '만료' };
-const STATUS_ORDER = { official: 0, check: 1, expired: 2 };
+const AUDIENCE_LABELS = { anyone: '누구나', student: '학생', new: '신규 가입', existing: '기존 가입', startup: '스타트업' };
+const CARD_LABELS = { shinhan: '신한카드' };
+const STATUS_LABELS = { official: '공식 확인', check: '확인 필요' };
+
+// 섹션을 나눠 서로 다른 기간·성격의 혜택을 한 줄로 비교하지 않는다.
+const SECTIONS = [
+  { key: 'recurring', label: '기간형 할인', hint: '실제 적용 기간 동안의 절감액' },
+  { key: 'once', label: '1회성 혜택', hint: '캐시백·특별 크레딧 (액면가는 구독료 절감과 별도)' },
+  { key: 'usage', label: '금액 환산 불가', hint: '사용량·기능 혜택' },
+  { key: 'closed', label: '마감된 혜택', hint: '신청 마감 또는 혜택 종료' }
+];
 
 const KST_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -25,7 +36,7 @@ const state = {
   updatedAt: '',
   fx: null,
   loadError: false,
-  filters: { query: '', service: '', kind: '', region: '', billing: '', status: '' }
+  filters: { query: '', kind: '', service: '', audience: '', region: '', status: '', sort: 'saving' }
 };
 
 function readSet(key) {
@@ -52,49 +63,281 @@ const finite = (value) => value != null && value !== '' && Number.isFinite(Numbe
 const usd = (value) => finite(value) ? `$${Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}` : '';
 
 function kstToday() { return KST_DATE.format(new Date()); }
+function daysUntil(date) {
+  if (!isDateOnly(date)) return null;
+  const today = new Date(`${kstToday()}T00:00:00Z`).getTime();
+  const target = new Date(`${date}T00:00:00Z`).getTime();
+  return Math.round((target - today) / 86400000);
+}
+function isDateOnly(value) { return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value); }
 
-// 날짜 전용 값은 KST 날짜 문자열로, 시간 포함 ISO는 실제 시각으로 만료 판정
-function isExpired(expiresAt) {
-  if (!expiresAt) return false;
-  const text = String(expiresAt);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text < kstToday();
-  const parsed = Date.parse(text);
-  return Number.isFinite(parsed) && parsed < Date.now();
+// 신청 마감이 없으면 혜택 종료일을 마감으로 본다.
+function deadlineOf(item) {
+  if (isDateOnly(item.applyBy)) return { date: item.applyBy, label: '신청' };
+  if (isDateOnly(item.endsAt)) return { date: item.endsAt, label: '종료' };
+  return null;
 }
 
-function effectiveStatus(item) {
-  if (isExpired(item.expiresAt)) return 'expired';
-  return STATUS_ORDER[item.status] !== undefined ? item.status : 'check';
+function isExpired(item) {
+  const today = kstToday();
+  if (isDateOnly(item.applyBy) && item.applyBy < today) return true;
+  if (isDateOnly(item.endsAt) && item.endsAt < today) return true;
+  return false;
 }
 
-function safeUrl(value) {
-  if (!value) return '';
-  try {
-    const url = new URL(String(value));
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
-  } catch { return ''; }
+function isEndingSoon(item) {
+  if (isExpired(item)) return false;
+  const deadline = deadlineOf(item);
+  if (!deadline) return false;
+  const days = daysUntil(deadline.date);
+  return days !== null && days >= 0 && days <= 7;
+}
+
+function sectionOf(item) {
+  if (isExpired(item)) return 'closed';
+  if (item.savingType === 'usage') return 'usage';
+  if (item.savingType === 'subscription') return 'recurring';
+  return 'once';
+}
+
+function savingValue(item) {
+  if (finite(item.savingUsd)) return Number(item.savingUsd);
+  if (finite(item.faceValueUsd)) return Number(item.faceValueUsd);
+  return null;
+}
+
+function sorted(items) {
+  return [...items].sort((a, b) => {
+    if (state.filters.sort === 'deadline') {
+      const da = deadlineOf(a);
+      const db = deadlineOf(b);
+      if (!da && !db) return 0;
+      if (!da) return 1;
+      if (!db) return -1;
+      return daysUntil(da.date) - daysUntil(db.date);
+    }
+    // 크레딧 액면가는 실제 절감액과 같은 순위로 섞지 않는다.
+    const rank = (item) => (item.savingType === 'credit' ? 1 : 0);
+    const rankDiff = rank(a) - rank(b);
+    if (rankDiff) return rankDiff;
+    const sa = savingValue(a);
+    const sb = savingValue(b);
+    if (sa === null && sb === null) return 0;
+    if (sa === null) return 1;
+    if (sb === null) return -1;
+    return sb - sa;
+  });
+}
+
+function matches(item) {
+  const f = state.filters;
+  if (f.status === 'hidden' ? !hiddenIds.has(item.id) : hiddenIds.has(item.id)) return false;
+  if (f.status && f.status !== 'hidden' && item.status !== f.status) return false;
+  if (f.service && !item.services.includes(f.service)) return false;
+  if (f.kind && item.kind !== f.kind) return false;
+  if (f.audience && !item.eligibility.audience.includes(f.audience)) return false;
+  if (f.region && !item.eligibility.regions.includes(f.region) && !item.eligibility.regions.includes('global')) return false;
+  const query = f.query.trim().toLowerCase();
+  if (!query) return true;
+  return [
+    item.services.map((service) => SERVICE_LABELS[service] || service).join(' '), item.title,
+    KIND_LABELS[item.kind] || item.kind, item.caveat
+  ].filter(Boolean).join(' ').toLowerCase().includes(query);
+}
+
+function ddayBadge(item) {
+  const deadline = deadlineOf(item);
+  if (deadline) {
+    const days = daysUntil(deadline.date);
+    if (days === null) return null;
+    if (days < 0) return el('span', 'tag subs-dday closed', `${deadline.label} 마감`);
+    return el('span', `tag subs-dday${days <= 7 ? ' soon' : ''}`,
+      days === 0 ? `${deadline.label} D-day` : `${deadline.label} D-${days}`);
+  }
+  if (item.deadlineUnknown) return el('span', 'tag subs-dday unknown', '마감 미확인');
+  return null;
+}
+
+function savingBlock(item) {
+  const box = el('div', 'subs-price');
+  if (item.savingType === 'usage') {
+    const percent = finite(item.savingPercent) ? Math.round(item.savingPercent * 100) : null;
+    box.append(el('span', 'subs-price-label', percent ? '단가 할인' : '금액 환산 불가'));
+    box.append(el('strong', '', percent ? `${percent}% 할인` : '사용량·기능 혜택'));
+    box.append(el('small', '', percent
+      ? '토큰 단가 할인이라 실제 절감액은 사용량에 따라 달라집니다.'
+      : '정가 대비 금액 절감이 아니라 사용량이 늘어나는 혜택입니다.'));
+    return box;
+  }
+  if (item.savingType === 'cashback') {
+    const original = item.savingOriginal;
+    box.append(el('span', 'subs-price-label', '1회 캐시백'));
+    const amount = el('div', 'subs-amount');
+    amount.append(el('strong', '', original && finite(original.amount)
+      ? `${Number(original.amount).toLocaleString('ko-KR')}원`
+      : usd(item.savingUsd)));
+    if (original && finite(original.amount)) amount.append(el('span', 'chip subs-estimate', `≈ ${usd(item.savingUsd)}`));
+    box.append(amount);
+    if (original) box.append(el('small', '', `환율 ${original.fxRate}원/USD · ${formatDate(original.fxAsOf)} 기준 참고값`));
+    return box;
+  }
+  if (item.savingType === 'credit') {
+    box.append(el('span', 'subs-price-label', '액면가'), el('strong', '', usd(item.faceValueUsd) || '확인 필요'));
+    box.append(el('small', '', '구독료 절감액과 별도로 계산하지 않습니다.'));
+    return box;
+  }
+  box.append(el('span', 'subs-price-label', item.baselineLabel ? `월 비용 · ${item.baselineLabel}` : '월 비용'));
+  const amount = el('div', 'subs-amount');
+  amount.append(el('strong', '', finite(item.actualPriceUsd) ? usd(item.actualPriceUsd) : '확인 필요'));
+  if (finite(item.baselineUsd)) {
+    const original = item.savingOriginal && finite(item.savingOriginal.amount)
+      ? `정가 ${Number(item.savingOriginal.amount).toLocaleString('ko-KR')}원`
+      : `정가 ${usd(item.baselineUsd)}`;
+    amount.append(el('span', 'subs-baseline', original));
+  } else {
+    amount.append(el('span', 'subs-baseline', '정가 미확인'));
+  }
+  box.append(amount);
+  const facts = [];
+  if (finite(item.savingUsd)) {
+    const percent = finite(item.savingPercent) ? `${Math.round(item.savingPercent * 100)}% · ` : '';
+    const converted = item.savingOriginal && finite(item.savingOriginal.amount);
+    facts.push(`${percent}${converted ? '≈ ' : ''}-${usd(item.savingUsd)}${converted ? ' (환산)' : ''}`);
+    if (converted) {
+      const months = finite(item.savingPeriodMonths) ? item.savingPeriodMonths : 1;
+      facts.push(`${(Number(item.savingOriginal.amount) * months).toLocaleString('ko-KR')}원 상당`);
+    }
+  }
+  if (finite(item.savingPeriodMonths)) facts.push(`${item.savingPeriodMonths}개월 적용`);
+  if (facts.length) box.append(el('small', '', facts.join(' · ')));
+  return box;
+}
+
+function factsBlock(item) {
+  const facts = el('dl', 'subs-facts');
+  const fact = (term, value) => {
+    if (!value) return;
+    const row = el('div');
+    row.append(el('dt', '', term), el('dd', '', value));
+    facts.append(row);
+  };
+  fact('대상', item.eligibility.audience.map((a) => AUDIENCE_LABELS[a] || a).join(' · '));
+  fact('지역', item.eligibility.regions.map((r) => REGION_LABELS[r] || r).join(' · '));
+  fact('카드', item.eligibility.cards.map((c) => CARD_LABELS[c] || c).join(' · '));
+  if (item.eligibility.verification) fact('인증', '학생 인증 필요');
+  if (!item.stackable) fact('중복', '같은 이벤트의 다른 구간과 택1');
+  if (isDateOnly(item.endsAt)) fact('혜택 종료', formatDate(item.endsAt));
+  return facts;
+}
+
+function renderCard(item) {
+  const card = el('article', 'card subs-card');
+  card.dataset.subsId = item.id;
+  const seen = seenIds.has(item.id);
+  card.classList.toggle('is-unreviewed', !seen);
+  card.classList.toggle('is-seen', seen);
+
+  const badges = el('div', 'card-top subs-badges');
+  const seenStatus = el('span', 'seen-status', '확인됨');
+  seenStatus.hidden = !seen;
+  badges.append(
+    seenStatus,
+    el('span', `tag subs-status ${item.status}`, STATUS_LABELS[item.status] || item.status),
+    el('span', 'tag subs-kind', KIND_LABELS[item.kind] || item.kind)
+  );
+  const dday = ddayBadge(item);
+  if (dday) badges.append(dday);
+  if (!item.stackable) badges.append(el('span', 'tag subs-exclusive', '택1'));
+
+  const hide = el('button', 'card-hide', hiddenIds.has(item.id) ? '↶' : '×');
+  hide.type = 'button';
+  hide.title = hiddenIds.has(item.id) ? '숨김 해제' : '숨기기';
+  hide.setAttribute('aria-label', `${item.title || '혜택'} ${hiddenIds.has(item.id) ? '숨김 해제' : '숨기기'}`);
+  hide.addEventListener('click', () => toggleHidden(item));
+  card.append(badges, hide);
+  attachSeenTracking(card, item, seenStatus);
+
+  const title = el('h3');
+  const link = safeUrl(item.url);
+  if (link) {
+    const anchor = el('a', '', item.title);
+    anchor.href = link;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    title.append(anchor);
+  } else {
+    title.textContent = item.title;
+  }
+  card.append(title);
+  card.append(el('p', 'subs-service', item.services.map((service) => SERVICE_LABELS[service] || service).join(' · ')));
+  card.append(savingBlock(item));
+  card.append(factsBlock(item));
+  if (item.caveat) card.append(el('p', 'subs-caveat', item.caveat));
+
+  const actions = el('div', 'subs-actions');
+  if (link) {
+    const official = el('a', 'button secondary compact', '공식 페이지 ↗');
+    official.href = link;
+    official.target = '_blank';
+    official.rel = 'noopener noreferrer';
+    actions.append(official);
+  }
+  actions.append(el('span', 'subs-checked', `확인 ${formatDate(item.verifiedAt) || '-'}`));
+  card.append(actions);
+  return card;
+}
+
+function render() {
+  if (state.loadError) return;
+  const filtered = sorted(state.items.filter(matches));
+  const grid = $('subsCards');
+  grid.replaceChildren();
+
+  let total = 0;
+  for (const section of SECTIONS) {
+    const items = filtered.filter((item) => sectionOf(item) === section.key);
+    if (!items.length) continue;
+    const block = el('section', 'subs-section');
+    const head = el('div', 'subs-section-head');
+    head.append(el('h2', '', section.label), el('span', '', section.hint));
+    block.append(head);
+    const list = el('div', 'cards subs-grid');
+    for (const item of items) list.append(renderCard(item));
+    block.append(list);
+    grid.append(block);
+    total += items.length;
+  }
+
+  $('subsResultCount').textContent = `${total}개`;
+  $('subsEmpty').hidden = total > 0;
+  if (!total) $('subsEmptyMessage').textContent = EMPTY_MESSAGE;
+}
+
+function renderMetrics() {
+  // 같은 이벤트(구간·택1 포함)는 1건으로 세어 수치가 부풀지 않게 한다.
+  const active = state.items.filter((item) => !isExpired(item));
+  const events = (items) => new Set(items.map((item) => item.eventId)).size;
+  $('availableCount').textContent = String(events(active));
+  $('pricedCount').textContent = String(events(active.filter((item) => item.savingType !== 'usage' && savingValue(item) !== null)));
+  $('endingCount').textContent = String(events(active.filter(isEndingSoon)));
 }
 
 function paintFreshness(value, unchecked) {
   const root = $('aiSubsUpdatedAt').closest('.hero-aside');
   renderFreshness(root, { value, source: 'manual', unchecked });
-  // 공통 freshness 문구 대신 이 탭의 안내 문구를 유지
   const note = root.querySelector('small');
   if (note) note.textContent = FRESHNESS_NOTE;
 }
 
-// 환율 기준일·출처를 화면에 남겨 환산 값이 추정임을 드러낸다.
 function paintFx(fx) {
   const node = $('subsFxNote');
   if (!node) return;
   node.replaceChildren();
-  if (!fx || !finite(fx.usdKrw) || !finite(fx.penPerUsd)) {
-    node.hidden = true;
-    return;
-  }
+  if (!fx || !finite(fx.usdKrw)) { node.hidden = true; return; }
   node.hidden = false;
-  const basis = `환율 기준 ${formatDate(fx.asOf) || '-'} · 1 USD = ${Number(fx.usdKrw).toLocaleString('ko-KR')}원 / ${Number(fx.penPerUsd)} PEN · `;
-  node.append(document.createTextNode(basis));
+  node.append(document.createTextNode(
+    `환율 기준 ${formatDate(fx.asOf) || '-'} · 1 USD = ${Number(fx.usdKrw).toLocaleString('ko-KR')}원 · `
+  ));
   const url = safeUrl(fx.source);
   if (url) {
     const anchor = el('a', '', '출처');
@@ -105,20 +348,13 @@ function paintFx(fx) {
   } else {
     node.append(document.createTextNode('출처 미확인'));
   }
-  node.append(document.createTextNode(' · USD 가격의 현지 통화 환산은 추정입니다.'));
+  node.append(document.createTextNode(' · 모든 현지 통화 환산 금액의 달러 표시는 참고값입니다.'));
 }
 
-function approximate(monthly) {
-  if (!state.fx || !finite(monthly)) return '';
-  const krw = Math.round(Number(monthly) * state.fx.usdKrw);
-  const pen = (Number(monthly) * state.fx.penPerUsd).toFixed(1);
-  return `≈ ₩${krw.toLocaleString('ko-KR')} · S/ ${pen} (추정)`;
-}
+const NOTE_AREAS = { claude: 'Claude', cursor: 'Cursor', peru: '페루', payment: '결제·수수료' };
+const NOTE_RESULTS = { partial: '부분 확인', none: '확인 못 함', full: '확인' };
 
-const NOTE_AREAS = { promo: '프로모션', student: '학생 할인', cashback: '캐시백', payment: '결제 수수료·세금', regional: '현지 가격' };
-const NOTE_RESULTS = { partial: '부분 확인', none: '미확인', full: '확인' };
-
-// 조사에서 확인하지 못한 영역을 화면에 남겨 빈 칸을 추정으로 메우지 않게 한다.
+// 조사하지 못한 영역을 화면에 남겨 빈 칸을 추정으로 메우지 않게 한다.
 function paintNotes(notes) {
   const section = $('subsNotes');
   const list = $('subsNoteList');
@@ -154,164 +390,18 @@ function markSeen(item, card, badge) {
 }
 
 function attachSeenTracking(card, item, badge) {
-  let dwellTimer = null;
-  const armSeen = () => {
+  let timer = null;
+  const arm = () => {
     if (seenIds.has(item.id)) return;
-    clearTimeout(dwellTimer);
-    dwellTimer = setTimeout(() => markSeen(item, card, badge), 450);
+    clearTimeout(timer);
+    timer = setTimeout(() => markSeen(item, card, badge), 450);
   };
-  const disarmSeen = () => { clearTimeout(dwellTimer); dwellTimer = null; };
-  card.addEventListener('pointerenter', (event) => {
-    if (event.pointerType !== 'touch') armSeen();
-  });
-  card.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'touch' && !dwellTimer) armSeen();
-  }, { passive: true });
-  card.addEventListener('pointerleave', disarmSeen);
-  card.addEventListener('focusin', armSeen);
-  card.addEventListener('focusout', disarmSeen);
-}
-
-function matches(item) {
-  const f = state.filters;
-  // 숨김 보기에서도 나머지 필터를 그대로 적용한다.
-  if (f.status === 'hidden' ? !hiddenIds.has(item.id) : hiddenIds.has(item.id)) return false;
-  if (f.service && item.service !== f.service) return false;
-  if (f.kind && item.kind !== f.kind) return false;
-  if (f.region && item.region !== f.region && item.region !== 'global') return false;
-  if (f.billing && item.billing !== f.billing) return false;
-  if (f.status && f.status !== 'hidden' && item.effectiveStatus !== f.status) return false;
-  const query = f.query.trim().toLowerCase();
-  if (!query) return true;
-  return [
-    SERVICE_LABELS[item.service] || item.service, item.plan,
-    REGION_LABELS[item.region] || item.region, KIND_LABELS[item.kind] || item.kind,
-    item.savingDisplay, item.eligibility, item.caveat
-  ].filter(Boolean).join(' ').toLowerCase().includes(query);
-}
-
-function sorted(items) {
-  return [...items].sort((a, b) => {
-    const statusDiff = STATUS_ORDER[a.effectiveStatus] - STATUS_ORDER[b.effectiveStatus];
-    if (statusDiff) return statusDiff;
-    const seenDiff = Number(displayedSeenIds.has(a.id)) - Number(displayedSeenIds.has(b.id));
-    if (seenDiff) return seenDiff;
-    return String(a.service || '').localeCompare(String(b.service || ''), 'ko')
-      || String(a.plan || '').localeCompare(String(b.plan || ''), 'ko');
-  });
-}
-
-function renderCard(item) {
-  const card = el('article', 'card subs-card');
-  card.dataset.subsId = item.id;
-  const seen = seenIds.has(item.id);
-  card.classList.toggle('is-unreviewed', !seen);
-  card.classList.toggle('is-seen', seen);
-
-  const status = item.effectiveStatus;
-  const badges = el('div', 'card-top subs-badges');
-  const seenStatus = el('span', 'seen-status', '확인됨');
-  seenStatus.hidden = !seen;
-  badges.append(
-    seenStatus,
-    el('span', `tag subs-status ${status}`, STATUS_LABELS[status] || '확인 필요'),
-    el('span', 'tag subs-kind', KIND_LABELS[item.kind] || '유형 확인 필요'),
-    el('span', 'tag subs-region', REGION_LABELS[item.region] || '지역 확인 필요')
-  );
-  const isHidden = hiddenIds.has(item.id);
-  const hide = el('button', 'card-hide', isHidden ? '↶' : '×');
-  hide.type = 'button';
-  hide.title = isHidden ? '숨김 해제' : '숨기기';
-  hide.setAttribute('aria-label', `${item.plan || item.service || '항목'} ${isHidden ? '숨김 해제' : '숨기기'}`);
-  hide.addEventListener('click', () => toggleHidden(item));
-  card.append(badges, hide);
-  attachSeenTracking(card, item, seenStatus);
-
-  const label = item.plan || SERVICE_LABELS[item.service] || item.service || '구독 플랜';
-  const title = el('h3');
-  const link = safeUrl(item.url);
-  if (link) {
-    const anchor = el('a', '', label);
-    anchor.href = link;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    title.append(anchor);
-  } else {
-    title.textContent = label;
-  }
-  card.append(title);
-  card.append(el('p', 'subs-service',
-    `${SERVICE_LABELS[item.service] || item.service || '서비스 확인 필요'} · ${BILLING_LABELS[item.billing] || item.billing || '결제 주기 확인 필요'}`));
-
-  const price = el('div', 'subs-price');
-  price.append(el('span', 'subs-price-label', '실질 월 비용'));
-  if (!finite(item.listPriceUsd)) {
-    price.append(el('strong', '', '확인 필요'), el('small', '', 'USD 금액은 공식 페이지에서 확인하세요.'));
-  } else {
-    const amount = el('div', 'subs-amount');
-    const monthly = finite(item.monthlyEquivalentUsd) ? item.monthlyEquivalentUsd : item.listPriceUsd;
-    amount.append(el('strong', '', usd(monthly)));
-    if (item.priceBasis === 'converted') amount.append(el('span', 'chip subs-estimate', '추정'));
-    const detail = [`정가 ${usd(item.listPriceUsd)}`];
-    if (finite(item.prepayUsd)) detail.push(`선결제 ${usd(item.prepayUsd)}`);
-    if (finite(item.renewalPriceUsd)) detail.push(`갱신 ${usd(item.renewalPriceUsd)}`);
-    price.append(amount, el('small', '', detail.join(' · ')));
-    if (item.priceBasis === 'official') {
-      const approx = approximate(monthly);
-      if (approx) price.append(el('small', 'subs-approx', approx));
-    }
-  }
-  card.append(price);
-
-  const facts = el('dl', 'subs-facts');
-  const fact = (term, value) => {
-    const row = el('div');
-    row.append(el('dt', '', term), el('dd', '', value));
-    facts.append(row);
-  };
-  fact('플랜 유형', KIND_LABELS[item.kind] || item.kind || '확인 필요');
-  fact('지역', REGION_LABELS[item.region] || item.region || '확인 필요');
-  fact('자격', item.eligibility || '확인 필요');
-  if (item.localPrice && typeof item.localPrice === 'object') {
-    const lp = item.localPrice;
-    const amountText = finite(lp.amount) ? `${lp.currency || ''} ${Number(lp.amount).toLocaleString('ko-KR')}`.trim() : '금액 확인 필요';
-    const vatFlag = lp.includesVat ?? lp.vatIncluded;
-    const vatText = vatFlag === true ? '부가세 포함' : vatFlag === false ? '부가세 별도' : '부가세 여부 확인 필요';
-    fact('현지가', `${amountText} · ${vatText}`);
-  }
-  if (item.savingDisplay) fact('절감', item.savingDisplay);
-  card.append(facts);
-
-  if (item.caveat) card.append(el('p', 'subs-caveat', item.caveat));
-
-  const actions = el('div', 'subs-actions');
-  if (link) {
-    const official = el('a', 'button secondary compact', '공식 페이지 ↗');
-    official.href = link;
-    official.target = '_blank';
-    official.rel = 'noopener noreferrer';
-    actions.append(official);
-  }
-  actions.append(el('span', 'subs-checked', `확인 ${formatDate(item.verifiedAt) || '-'}`));
-  card.append(actions);
-  return card;
-}
-
-function render() {
-  if (state.loadError) return; // 로드 실패 문구를 빈 결과 문구로 덮어쓰지 않음
-  const items = sorted(state.items.filter(matches));
-  $('subsResultCount').textContent = `${items.length}개`;
-  $('subsCards').replaceChildren(...items.map(renderCard));
-  $('subsEmpty').hidden = items.length > 0;
-  if (!items.length) $('subsEmptyMessage').textContent = EMPTY_MESSAGE;
-}
-
-function renderMetrics() {
-  const items = state.items;
-  $('totalCount').textContent = String(items.length);
-  $('officialCount').textContent = String(items.filter((item) => item.effectiveStatus === 'official').length);
-  $('checkCount').textContent = String(items.filter((item) => item.effectiveStatus === 'check').length);
-  $('expiredCount').textContent = String(items.filter((item) => item.effectiveStatus === 'expired').length);
+  const disarm = () => { clearTimeout(timer); timer = null; };
+  card.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') arm(); });
+  card.addEventListener('pointermove', (event) => { if (event.pointerType !== 'touch' && !timer) arm(); }, { passive: true });
+  card.addEventListener('pointerleave', disarm);
+  card.addEventListener('focusin', arm);
+  card.addEventListener('focusout', disarm);
 }
 
 async function load() {
@@ -319,21 +409,18 @@ async function load() {
     const response = await fetch('./deals.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    if (!data || !Array.isArray(data.items)) throw new Error('요금 데이터 형식이 올바르지 않습니다.');
-    state.items = data.items
-      .filter((item) => item && typeof item === 'object')
-      .map((item) => ({ ...item, effectiveStatus: effectiveStatus(item) }));
+    if (!data || !Array.isArray(data.items)) throw new Error('혜택 데이터 형식이 올바르지 않습니다.');
+    state.items = data.items.filter((item) => item && typeof item === 'object');
     state.updatedAt = data.updatedAt || '';
     state.fx = data.fx && typeof data.fx === 'object' ? data.fx : null;
     state.loadError = false;
-    paintFreshness(state.updatedAt, state.items.filter((item) => item.effectiveStatus === 'check').length);
+    paintFreshness(state.updatedAt, state.items.filter((item) => item.status === 'check').length);
     paintFx(state.fx);
     paintNotes(data.researchNotes);
     if (data.disclaimer) $('subsDisclaimer').textContent = data.disclaimer;
     renderMetrics();
     render();
   } catch {
-    // 실패는 화면 문구로만 알리고 예외를 던지지 않음
     state.items = [];
     state.loadError = true;
     paintFreshness(null, null);
@@ -341,19 +428,28 @@ async function load() {
     $('subsCards').replaceChildren();
     $('subsEmptyMessage').textContent = ERROR_MESSAGE;
     $('subsEmpty').hidden = false;
-    renderMetrics();
+    for (const id of ['availableCount', 'pricedCount', 'endingCount']) $(id).textContent = '-';
   }
+}
+
+function safeUrl(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(String(value));
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+  } catch { return ''; }
 }
 
 const bind = (id, key) => $(id).addEventListener('change', () => {
   state.filters[key] = $(id).value;
   render();
 });
-bind('subsService', 'service');
 bind('subsKind', 'kind');
+bind('subsService', 'service');
+bind('subsAudience', 'audience');
 bind('subsRegion', 'region');
-bind('subsBilling', 'billing');
 bind('subsStatus', 'status');
+bind('subsSort', 'sort');
 
 let queryTimer = null;
 $('subsQuery').addEventListener('input', () => {
@@ -362,8 +458,9 @@ $('subsQuery').addEventListener('input', () => {
 });
 
 $('subsReset').addEventListener('click', () => {
-  Object.assign(state.filters, { query: '', service: '', kind: '', region: '', billing: '', status: '' });
-  for (const id of ['subsQuery', 'subsService', 'subsKind', 'subsRegion', 'subsBilling', 'subsStatus']) $(id).value = '';
+  Object.assign(state.filters, { query: '', kind: '', service: '', audience: '', region: '', status: '', sort: 'saving' });
+  for (const id of ['subsQuery', 'subsKind', 'subsService', 'subsAudience', 'subsRegion', 'subsStatus', 'subsSort']) $(id).value = '';
+  $('subsSort').value = 'saving';
   render();
 });
 

@@ -1,7 +1,14 @@
-# 「AI 구독」 탭 데이터 출처 기록
+# 「AI 구독」 혜택 데이터 출처 기록
 
-조사일: 2026-11-28 (KST). `public/ai-subs/deals.json`의 모든 항목을 공식 페이지에서 직접 확인한 결과를 남긴다.
-금액이 페이지 텍스트로 노출되지 않는 경우(동적 렌더)에는 같은 서비스의 공식 도움말 문서·국가별 요금 페이지를 사용했다.
+조사일: 2026-11-29 (KST). `public/ai-subs/deals.json`은 **정가 목록이 아니라, 지금 행동하면 정가보다 덜 내는 혜택**만 담는다.
+
+## 포함·제외 기준
+
+| 구분 | 내용 |
+|---|---|
+| 포함 | 한시 프로모션, 카드사 캐시백, 학생 전용 혜택, 1년 무료·체험, 특별 지급 크레딧(스타트업·이벤트), 한시 번들, 확인된 결제·환율 절감 |
+| 제외 | 상시 무료 플랜·무료 모델, 일반 정가 요금표, 상시 연 결제 할인, 요금제에 기본 포함된 API 크레딧, 만료된 프로모션 |
+| 표시 원칙 | 정가는 카드의 비교 기준(`baselineUsd`)으로만 쓰고, 절감액은 실제 적용 기간만큼만 계산한다 |
 
 ## 환율
 
@@ -10,55 +17,64 @@
 | 1 USD → KRW | 1,335.09 | 2026-11-28 | https://open.er-api.com/v6/latest/USD |
 | 1 USD → PEN | 3.4638 | 2026-11-28 | https://open.er-api.com/v6/latest/USD |
 
-환산 값은 결제 시점 환율과 다를 수 있어 화면에서 항상 "추정"으로 표시한다.
+원화 캐시백은 원통화·금액·환율·기준일·출처를 항목에 함께 저장하고, 달러 표시는 참고값으로만 쓴다.
 
 ## 항목별 확인 결과
 
-| # | id | 확인한 내용 | 근거 URL | 상태 | 근거 유형 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | chatgpt-free | Free 티어 존재, $0 | https://openai.com/chatgpt/pricing/ | official | pricing |
-| 2 | chatgpt-plus | "$20/month (billed monthly)", 연간 결제 미지원 | https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus | official | pricing |
-| 3 | chatgpt-pro-100 | Pro 100 $100 / Pro 200 $200 / Pro 500 $500, 월 결제만 | https://help.openai.com/en/articles/9793128-what-is-chatgpt-pro | official | pricing |
-| 4 | chatgpt-business-2x | "Sign up by Nov 30 … 2x included usage and fast mode … through Dec 31" | https://openai.com/chatgpt/pricing/ | official | promo |
-| 5 | claude-free | Free 플랜 $0 | https://claude.com/pricing | official | pricing |
-| 6 | claude-pro-monthly | Pro $20(월 결제) | https://claude.com/pricing | official | pricing |
-| 7 | claude-pro-annual | "$17 per month with annual subscription discount ($200 billed up front)" | https://claude.com/pricing | official | pricing |
-| 8 | claude-max | Max $100/월 | https://claude.com/pricing | official | pricing |
-| 9 | claude-ultra | Ultra $200/월 | https://claude.com/pricing | official | pricing |
-| 10 | gemini-ai-plus-korea | Google AI Plus(2TB) ₩11,900/월 | https://one.google.com/about/plans?hl=ko | official | pricing |
-| 11 | gemini-ai-pro-korea | Google AI Pro(5TB) ₩29,000/월 | https://one.google.com/about/plans?hl=ko | official | pricing |
-| 12 | gemini-ai-plus-student | "Google AI Plus 1년 무료" 학생 혜택 안내 | https://one.google.com/ai-student | check | promo |
-| 13 | gemini-ai-plus-peru | 페루 통화 요금 미확인 | https://one.google.com/about/plans | check | pricing |
-| 14 | cursor-free | Free $0/월 | https://cursor.com/pricing | official | pricing |
-| 15 | cursor-plus | Plus $8/월 | https://cursor.com/pricing | official | pricing |
-| 16 | cursor-premium | Premium $30/월 | https://cursor.com/pricing | official | pricing |
-| 17 | cursor-super | Super $100/월 | https://cursor.com/pricing | official | pricing |
-| 18 | opencode-free-models | 무료 모델 일일 한도 내 무료(일부 기간·지역 한정) | https://opencode.ai/pricing | official | pricing |
-| 19 | opencode-go | Go $10/월 | https://opencode.ai/pricing | official | pricing |
-| 20 | opencode-go-plus | Go Plus $40/월 | https://opencode.ai/pricing | official | pricing |
-| 21 | shinhan-cashback-chatgpt | 신한 개인 신용카드 AI 구독결제 20/40/60 USD → 3,000/6,000/15,000원 캐시백, 대상에 ChatGPT Plus 포함 | https://www.shinhancard.com/pconts/html/benefit/event/2014681_2239.html | official | promo |
-| 22 | shinhan-cashback-claude | 같은 이벤트, 대상에 Claude AI 포함 | https://www.shinhancard.com/pconts/html/benefit/event/2014681_2239.html | official | promo |
-| 23 | shinhan-cashback-cursor | 같은 이벤트, 대상에 Cursor 포함 | https://www.shinhancard.com/pconts/html/benefit/event/2014681_2239.html | official | promo |
-| 24 | cursor-ultra | Ultra $200/월 | https://cursor.com/docs/models-and-pricing | official | pricing |
-| 25 | cursor-plus-annual | Plus 연 $80(월 $6.67 환산) | https://cursor.com/docs/models-and-pricing | official | pricing |
-| 26 | cursor-premium-annual | Premium 연 $300(월 $25 환산) | https://cursor.com/docs/models-and-pricing | official | pricing |
-| 27 | cursor-super-annual | Super 연 $1,000(월 $83.33 환산) | https://cursor.com/docs/models-and-pricing | official | pricing |
-| 28 | cursor-ultra-annual | Ultra 연 $2,000(월 $166.67 환산) | https://cursor.com/docs/models-and-pricing | official | pricing |
+| # | id | 혜택 | 금액 근거 | 신청 마감 | 혜택 종료 | 상태 | 근거 유형 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | shinhan-ai-subs-cashback-15000 | 신한카드 AI 구독 캐시백 15,000원 | 합산 60 USD 이상 결제 | 2026-11-30 | 2026-12-31 | official | promo |
+| 2 | shinhan-ai-subs-cashback-6000 | 신한카드 AI 구독 캐시백 6,000원 | 합산 40 USD 이상 결제 | 2026-11-30 | 2026-12-31 | official | promo |
+| 3 | shinhan-ai-subs-cashback-3000 | 신한카드 AI 구독 캐시백 3,000원 | 합산 20 USD 이상 결제 | 2026-11-30 | 2026-12-31 | official | promo |
+| 4 | google-ai-plus-student-12m | Google AI Plus 학생 12개월 무료 | 12개월 후 월 7,500원 기준 × 12개월 | 2026-12-31 | 12개월 | official | promo |
+| 5 | chatgpt-business-2x-usage | ChatGPT Business 2배 사용량 + fast mode | 금액 환산 불가(사용량 혜택) | 2026-11-30 | 2026-12-31 | official | promo |
+| 6 | opencode-gemini4-50 | OpenCode Gemini 4 Carbon·Argon 50% 단가 할인 | 입력 $4→$2, 출력 $20→$10 | 없음(종료일만) | 2026-11-30 | official | pricing |
+| 7 | opencode-flash-50 | OpenCode Gemini 3.6~3.8 Flash 50% 단가 할인 | 입력 $1.50→$0.75, 출력 $7.50→$3.75 | 없음(종료일만) | 2026-12-31 | official | pricing |
+| 8 | opencode-deepseek-60 | OpenCode DeepSeek V4.1 Flash 60% 단가 할인 | 입력 $0.30→$0.12, 출력 $1.20→$0.48 | 없음 | 종료일 미표기 | official | pricing |
+| 9 | opencode-free-models | OpenCode 한시 무료 모델 | 토큰 무료(기간 한정) | 없음 | 종료일 미표기 | official | pricing |
 
-## 확인하지 못한 영역 (화면에 `확인 필요`로 남김)
+### 근거 URL
+
+- 신한카드: https://www.shinhancard.com/pconts/html/benefit/event/2014681_2239.html — 2026-11-01~11-30 응모, 결제는 응모일~12-31, 20/40/60 USD 합산 구간 중 **가장 큰 1개만 1인 1회**, 간편결제·인앱결제·결합상품 제외, 2026-11-01~응모 전 결제 이력자는 제외.
+- Google AI 학생 혜택: https://gemini.google/kr/students/?hl=ko — "1년간 학생 요금제 무료", 약관상 12개월 후 **월 7,500원** 자동 청구, 2026-12-31까지 신청, SheerID 인증. AI Pro 학생 할인은 한국 대상 국가 목록에서 제외되어 데이터에 넣지 않았다(공식 지원국 목록 기준).
+- ChatGPT Business: https://openai.com/chatgpt/pricing/ — "Sign up by Nov 30 … 2x included usage and fast mode … through Dec 31".
+
+## 같은 이벤트·중복 적용 처리
+
+- `eventId`: 같은 프로모션을 묶는 식별자(예: `shinhan-ai-subs-2026-11`).
+- `exclusiveGroup`: 동시 적용할 수 없는 묶음(예: `shinhan-ai-subs-2026-11-tiers`). 카드에 `택1` 배지를 붙이고, 어떤 합계에도 중복 반영하지 않는다.
+- `stackable: false`는 반드시 `exclusiveGroup`을 가진다.
+
+## 절감액 계산 규칙
+
+- 기간형(`subscription`): `savingUsd = (baselineUsd - actualPriceUsd) × savingPeriodMonths`. 12개월 환산은 하지 않는다(3개월 할인은 3개월만 계산).
+- 1회성 캐시백(`cashback`): 지급액 1회. `savingPercent`는 `null`.
+- 특별 크레딧(`credit`): `faceValueUsd`(액면가)로만 표시하고 구독료 절감액과 비교·합산하지 않는다.
+- 금액 환산 불가(`usage`): `savingUsd: null`. 카드에 "금액 환산 불가"로 표시.
+- 상단에는 총 절감액을 표시하지 않고 `이용 가능 / 금액 확인 / 마감 임박(D-7)` 건수만 보여준다.
+
+## 확인하지 못한 영역
 
 | 영역 | 결과 | 내용 |
 | --- | --- | --- |
-| 한시 프로모션 | partial | ChatGPT Business 2배 사용량과 Google AI Plus 학생 1년 무료만 확인. Claude·Cursor·OpenCode 한시 프로모션은 공식 가격 페이지에서 확인하지 못함 |
-| 학생 할인 | partial | Google AI Plus 학생 혜택만 확인. ChatGPT·Claude·Cursor·OpenCode 학생 할인은 확인하지 못함 |
-| 캐시백 | partial | 신한카드 AI 구독 캐시백(2026-11-30 응모 마감, ChatGPT·Claude·Midjourney·Cursor 합산 1인 1회·최대 15,000원) 확인. 다른 카드사·페루 은행 캐시백은 확인하지 못함 |
-| 결제 수수료·세금 | none | 한국 카드 해외결제 수수료, 페루 부가세(IGV)는 카드사·결제수단·고지 방식에 따라 달라 금액을 넣지 않음 |
-| 현지 통화 가격 | partial | Gemini 한국 원화 가격(₩11,900·₩29,000)만 직접 확인. ChatGPT 한국 원화 가격과 Gemini 페루 PEN 가격은 다른 로케일 세션이 필요해 이 저장소 작성 세션에서 재확인하지 못했고, 데이터에 넣지 않았다 |
+| 학생 혜택 상세 | partial | Google AI Plus 학생 12개월 무료(한국) 확인. AI Pro 학생 할인은 한국 대상에서 제외. ChatGPT·Claude·Cursor·OpenCode는 상시 학생 할인이 확인되지 않음(Cursor는 캠퍼스 이벤트성, Claude Startups는 모집 중단) |
+| 국내 다른 카드사 | unknown | KB·삼성·현대·롯데·하나의 AI 구독 캐시백은 확인하지 못함 |
+| 연말 프로모션 | unknown | 블랙프라이데이·연말 한시 프로모는 확인하지 못함 |
+| 페루 결제 혜택 | unknown | PEN 청구 가능 여부와 현지 카드·은행 프로모는 확인하지 못함 |
+| 스타트업 크레딧 | unknown | OpenAI·Anthropic·Google for Startups 크레딧 금액·자격은 확인하지 못함 |
 
-## Cursor 요금 페이지 주의
+## 제외 목록 (의도적으로 넣지 않은 것)
 
-2026-11-28 기준 `cursor.com/pricing`은 Grok/X 통합 구독 요금제(Free·Plus·Premium·Super·Ultra·Teams)로 표시되며, 서드파티 모델은 API 정가로 별도 과금된다고 안내한다. 연 결제 가격은 `cursor.com/docs/models-and-pricing`에만 명시되어 있어(Plus $80/년, Premium $300/년, Super $1,000/년, Ultra $2,000/년) 연 결제 항목의 출처로 이 문서를 사용했다. 서비스 키는 `cursor`로 유지했다.
+- 상시 무료 플랜·무료 모델: 요금표 성격이라 제외
+- Claude Pro 연 결제($200)·Cursor 연 결제(16.7%): 상시 할인이라 제외
+- ChatGPT Pro·Claude Max/Ultra의 기본 포함 API 크레딧: 요금제 기본 제공이라 제외
+- ChatGPT Business winback·플러그인 크레딧: 초대·Business 워크스페이스 전제라 개인 사용자에게 해당하지 않아 제외
+- ChatGPT Academic Researchers 무료 3석: 연구자 승인 전제라 제외
+- GitHub Copilot Student·Kiro Students: 다른 제품이라 Cursor 대체로 보기 어려워 제외
+- Claude Startups 크레딧(최대 $45,000): 현재 코호트 모집 중단으로 신청 불가
+- VPN·국가 변경으로 가격을 낮추는 방법: 약관 위반 소지가 있어 조사·기재하지 않음
+- 허위 학생·스타트업 자격을 전제로 한 혜택: 제외
 
 ## 갱신 주기
 
-요금·프로모션 변동이 잦으므로 월 1회 `verifiedAt`을 갱신한다. `npm run check`는 스키마·교차 조건만 검사하며 금액의 최신성은 검사하지 않는다.
+마감이 있는 혜택이 대부분이므로 **주 1회** `verifiedAt`과 마감일을 확인한다. `npm run check`는 스키마·절감액 공식·중복 규칙만 검사하고, 금액의 최신성은 검사하지 않는다.

@@ -7,15 +7,15 @@
   <link rel="apple-touch-icon" href="../shared/icons/apple-touch-icon.png">
   <link rel="manifest" href="../shared/site.webmanifest">
   <meta name="theme-color" content="#161c1a">
-  <meta name="description" content="ChatGPT, Claude, Gemini, Cursor, OpenCode 구독 요금과 할인·캐시백을 공식 확인 여부와 함께 비교합니다.">
+  <meta name="description" content="ChatGPT, Claude, Gemini, Cursor, OpenCode에서 지금 정가보다 덜 내는 캐시백·프로모션·학생 혜택을 마감일과 조건으로 정리합니다.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AI 구독 요금·할인 비교 | Digital Nomad">
-  <meta property="og:description" content="주요 AI 구독의 정가·실질 월 비용·할인·자격 조건을 확인일과 함께 정리했습니다.">
+  <meta property="og:title" content="AI 구독 혜택·할인 모음 | Digital Nomad">
+  <meta property="og:description" content="지금 쓸 수 있는 AI 구독 캐시백·프로모션·학생 혜택을 절감액과 마감일로 비교합니다.">
   <meta property="og:image" content="https://ostrichick.github.io/job-search-radar/shared/icons/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <title>AI 구독 요금·할인 비교 | Digital Nomad</title>
+  <title>AI 구독 혜택·할인 모음 | Digital Nomad</title>
   <link rel="stylesheet" href="../shared/tokens.css">
   <link rel="stylesheet" href="./ai-subs.css">
   <link rel="stylesheet" href="../shared/app-shell.css">
@@ -35,9 +35,9 @@
     </nav>
     <div class="hero-content">
       <div>
-        <p class="eyebrow">AI SUBSCRIPTIONS · MUNSEONG &amp; NICOLE</p>
-        <h1>AI 구독, <em>실질 월 비용</em>을 비교하세요</h1>
-        <p class="subtitle">정가와 할인, 현지 결제 금액, 자격 조건을 공식 확인 여부와 함께 모았습니다. 환산 금액은 추정으로 표시하고, 결제 전에는 공식 페이지에서 다시 확인하세요.</p>
+        <p class="eyebrow">AI SUBSCRIPTIONS · DEALS &amp; PROMOS</p>
+        <h1>지금 정가보다 <em>덜 내는 방법</em>만 모았습니다</h1>
+        <p class="subtitle">캐시백·한시 프로모션·학생 혜택처럼 평소보다 이득이 되는 항목만 담았습니다. 요금표는 카드의 비교 기준으로만 쓰고, 신청 전 조건과 마감을 다시 확인하세요.</p>
       </div>
       <div class="hero-aside" data-locale="ko">
         <span class="pulse"></span>
@@ -45,24 +45,38 @@
         <strong id="aiSubsUpdatedAt">-</strong>
         <span class="freshness-kind"></span>
         <span class="freshness-chip"></span>
-        <small>항목별 확인일은 카드에서 확인 · 결제 전 원문 재확인</small>
+        <small>항목별 확인일은 카드에서 확인 · 신청 전 원문 재확인</small>
       </div>
     </div>
   </header>
 
   <main>
     <p class="data-caveat">최종 확인일 · 요금·할인·캐시백은 수시로 바뀌므로 결제 전 공식 페이지에서 다시 확인하세요.</p>
-    <section class="overview" aria-label="AI 구독 현황">
-      <div class="metric"><small>총 항목</small><strong id="totalCount">-</strong><span>정리한 구독</span></div>
-      <div class="metric"><small>공식 확인</small><strong id="officialCount">-</strong><span>공식 요금 근거</span></div>
-      <div class="metric"><small>확인 필요</small><strong id="checkCount">-</strong><span>조건·금액 재확인</span></div>
-      <div class="metric"><small>만료</small><strong id="expiredCount">-</strong><span>혜택 종료</span></div>
+
+    <section class="overview" aria-label="혜택 현황">
+      <div class="metric"><small>이용 가능</small><strong id="availableCount">-</strong><span>마감 전 이벤트</span></div>
+      <div class="metric"><small>금액 확인</small><strong id="pricedCount">-</strong><span>절감액·액면가 확인</span></div>
+      <div class="metric"><small>마감 임박</small><strong id="endingCount">-</strong><span>7일 이내 신청 마감 또는 혜택 종료</span></div>
     </section>
 
-    <section class="panel subs-filters" aria-label="AI 구독 필터">
+    <section class="panel subs-filters" aria-label="혜택 필터">
       <div class="field search-field">
         <label for="subsQuery">검색</label>
-        <input id="subsQuery" type="search" placeholder="서비스, 플랜, 조건 검색">
+        <input id="subsQuery" type="search" placeholder="혜택명, 서비스, 조건 검색">
+      </div>
+      <div class="field">
+        <label for="subsKind">혜택 유형</label>
+        <select id="subsKind">
+          <option value="">전체</option>
+          <option value="cashback">캐시백</option>
+          <option value="promo">프로모션</option>
+          <option value="student">학생</option>
+          <option value="trial">체험</option>
+          <option value="credits">크레딧</option>
+          <option value="bundle">번들</option>
+          <option value="payment">결제 혜택</option>
+          <option value="free">무료</option>
+        </select>
       </div>
       <div class="field">
         <label for="subsService">서비스</label>
@@ -76,15 +90,13 @@
         </select>
       </div>
       <div class="field">
-        <label for="subsKind">플랜 유형</label>
-        <select id="subsKind">
+        <label for="subsAudience">대상</label>
+        <select id="subsAudience">
           <option value="">전체</option>
-          <option value="billing">정기 결제</option>
-          <option value="promo">프로모션</option>
+          <option value="anyone">누구나</option>
           <option value="student">학생</option>
-          <option value="credits">크레딧</option>
-          <option value="cashback">캐시백</option>
-          <option value="payment">결제 수단</option>
+          <option value="new">신규 가입</option>
+          <option value="startup">스타트업</option>
         </select>
       </div>
       <div class="field">
@@ -97,23 +109,19 @@
         </select>
       </div>
       <div class="field">
-        <label for="subsBilling">결제 주기</label>
-        <select id="subsBilling">
-          <option value="">전체</option>
-          <option value="monthly">월 결제</option>
-          <option value="annual">연 결제</option>
-          <option value="one-time">일회성</option>
-          <option value="none">해당 없음</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="subsStatus">상태</label>
+        <label for="subsStatus">확인 상태</label>
         <select id="subsStatus">
           <option value="">전체</option>
           <option value="official">공식 확인</option>
           <option value="check">확인 필요</option>
-          <option value="expired">만료</option>
           <option value="hidden">숨김</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="subsSort">정렬</label>
+        <select id="subsSort">
+          <option value="saving">절감액 큰 순</option>
+          <option value="deadline">마감 임박 순</option>
         </select>
       </div>
     </section>
@@ -127,16 +135,16 @@
       </div>
     </section>
 
-    <div id="subsCards" class="cards subs-grid"></div>
+    <div id="subsCards" class="subs-sections"></div>
     <section id="subsEmpty" class="empty" hidden>
-      <p id="subsEmptyMessage">표시할 항목이 없습니다.</p>
+      <p id="subsEmptyMessage">지금 확인된 혜택이 없습니다.</p>
     </section>
-    <section id="subsNotes" class="subs-notes" aria-label="확인하지 못한 영역" hidden>
-      <h2>확인하지 못한 영역</h2>
+    <section id="subsNotes" class="subs-notes" aria-label="조사하지 못한 영역" hidden>
+      <h2>조사하지 못한 영역</h2>
       <ul id="subsNoteList"></ul>
     </section>
-    <p id="subsDisclaimer" class="subs-disclaimer"></p>
     <p id="subsFxNote" class="subs-fx" hidden></p>
+    <p id="subsDisclaimer" class="subs-disclaimer"></p>
   </main>
 </body>
 </html>

@@ -1,88 +1,210 @@
 import { test, expect } from '@playwright/test';
 
-// 라우팅으로 주입하는 고정 요금 데이터 (만료 항목은 과거 날짜로 고정)
+const KST = (offsetDays) => {
+  const now = new Date();
+  const kstMs = now.getTime() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000;
+  return new Date(kstMs).toISOString().slice(0, 10);
+};
+
+const CARD_ORIGINAL = { currency: 'KRW', amount: 15000, fxRate: 1350, fxAsOf: '2026-11-28', fxSource: 'https://example.com/fx' };
+
+// 라우팅으로 주입하는 혜택 데이터. 마감일은 실행일 기준으로 계산해 시간이 지나도 깨지지 않는다.
 const FIXTURE = {
-  updatedAt: '2026-11-28T10:00:00+09:00',
-  fx: { usdKrw: 1380, penPerUsd: 0.27, asOf: '2026-11-28', source: 'https://example.com/fx' },
-  disclaimer: '요금과 혜택은 수시로 바뀝니다.',
+  updatedAt: '2026-11-29T10:00:00+09:00',
+  fx: { usdKrw: 1350, penPerUsd: 3.4, asOf: '2026-11-28', source: 'https://example.com/fx' },
+  disclaimer: '혜택은 조건과 기간이 정해져 있습니다.',
+  researchNotes: [
+    { area: 'claude', result: 'none', note: 'Claude 전용 프로모션은 확인하지 못했습니다.' },
+    { area: 'peru', result: 'partial', note: '페루 현지 카드 프로모는 확인하지 못했습니다.' }
+  ],
   items: [
     {
-      id: 'chatgpt-plus-korea',
-      service: 'chatgpt',
-      plan: 'ChatGPT Plus',
-      region: 'korea',
-      kind: 'billing',
-      billing: 'monthly',
-      listPriceUsd: 20,
-      isFree: false,
-      prepayUsd: 20,
-      monthlyEquivalentUsd: 20,
-      renewalPriceUsd: 20,
-      localPrice: { currency: 'KRW', amount: 29000, includesVat: true },
-      priceBasis: 'official',
-      savingDisplay: '월 결제 기준',
-      eligibility: '제한 없음',
-      caveat: '국내 결제 수단에 따라 부가세가 달라질 수 있습니다.',
-      status: 'official',
-      evidenceType: 'pricing',
-      expiresAt: null,
-      url: 'https://openai.com/chatgpt/pricing/',
-      verifiedAt: '2026-11-28'
-    },
-    {
-      id: 'claude-pro-global',
-      service: 'claude',
-      plan: 'Claude Pro',
-      region: 'global',
-      kind: 'billing',
-      billing: 'monthly',
-      listPriceUsd: 20,
-      isFree: false,
-      prepayUsd: 20,
-      monthlyEquivalentUsd: 20,
-      renewalPriceUsd: 20,
-      localPrice: null,
-      priceBasis: 'official',
-      savingDisplay: '연 결제 시 할인',
-      eligibility: '제한 없음',
-      caveat: '지역별 요금과 통화가 다를 수 있습니다.',
-      status: 'check',
-      evidenceType: 'pricing',
-      expiresAt: null,
-      url: 'https://claude.com/pricing',
-      verifiedAt: '2026-11-20'
-    },
-    {
-      id: 'gemini-ai-pro-expired',
-      service: 'gemini',
-      plan: 'Google AI Pro 프로모션',
-      region: 'peru',
-      kind: 'promo',
-      billing: 'monthly',
-      listPriceUsd: 20,
-      isFree: false,
-      prepayUsd: 10,
-      monthlyEquivalentUsd: 10,
-      renewalPriceUsd: null,
-      localPrice: { currency: 'PEN', amount: 37, includesVat: false },
-      priceBasis: 'converted',
-      savingDisplay: '첫 6개월 50%',
-      eligibility: '신규 가입자',
-      caveat: '프로모션 종료 후 정가로 갱신됩니다.',
-      status: 'official',
+      id: 'student-plus-12m',
+      eventId: 'student-2026',
+      exclusiveGroup: 'student-tiers',
+      stackable: false,
+      services: ['gemini'],
+      title: '학생 12개월 무료',
+      kind: 'student',
+      savingType: 'subscription',
+      baselineUsd: 5.56,
+      baselineLabel: '학생 혜택 종료 후 갱신가',
+      actualPriceUsd: 0,
+      savingPeriodMonths: 12,
+      savingUsd: 66.72,
+      savingPercent: 1,
+      faceValueUsd: null,
+      savingOriginal: { currency: 'KRW', amount: 7500, fxRate: 1350, fxAsOf: '2026-11-28', fxSource: 'https://example.com/fx' },
+      eligibility: { audience: ['student'], regions: ['korea'], cards: [], verification: 'student' },
+      applyBy: null,
+      endsAt: null,
+      deadlineUnknown: true,
       evidenceType: 'promo',
-      expiresAt: '2020-01-01',
-      url: 'https://one.google.com/about/google-ai-plans/',
-      verifiedAt: '2026-01-01'
+      status: 'official',
+      url: 'https://example.com/student',
+      verifiedAt: '2026-11-29',
+      caveat: '학생 인증이 필요합니다.'
+    },
+    {
+      id: 'cashback-large',
+      eventId: 'card-2026-11',
+      exclusiveGroup: 'card-2026-11-tiers',
+      stackable: false,
+      services: ['chatgpt', 'claude', 'cursor'],
+      title: '카드 캐시백 15,000원',
+      kind: 'cashback',
+      savingType: 'cashback',
+      baselineUsd: null,
+      actualPriceUsd: null,
+      savingPeriodMonths: 1,
+      savingUsd: 11.11,
+      savingPercent: null,
+      faceValueUsd: null,
+      savingOriginal: CARD_ORIGINAL,
+      eligibility: { audience: ['anyone'], regions: ['korea'], cards: ['shinhan'], verification: null },
+      applyBy: KST(2),
+      endsAt: KST(32),
+      deadlineUnknown: false,
+      evidenceType: 'promo',
+      status: 'official',
+      url: 'https://example.com/card',
+      verifiedAt: '2026-11-29',
+      caveat: '간편결제는 제외입니다.'
+    },
+    {
+      id: 'cashback-small',
+      eventId: 'card-2026-11',
+      exclusiveGroup: 'card-2026-11-tiers',
+      stackable: false,
+      services: ['chatgpt', 'claude', 'cursor'],
+      title: '카드 캐시백 3,000원',
+      kind: 'cashback',
+      savingType: 'cashback',
+      baselineUsd: null,
+      actualPriceUsd: null,
+      savingPeriodMonths: 1,
+      savingUsd: 2.22,
+      savingPercent: null,
+      faceValueUsd: null,
+      savingOriginal: { currency: 'KRW', amount: 3000, fxRate: 1350, fxAsOf: '2026-11-28', fxSource: 'https://example.com/fx' },
+      eligibility: { audience: ['anyone'], regions: ['korea'], cards: ['shinhan'], verification: null },
+      applyBy: KST(5),
+      endsAt: KST(32),
+      deadlineUnknown: false,
+      evidenceType: 'promo',
+      status: 'official',
+      url: 'https://example.com/card',
+      verifiedAt: '2026-11-29',
+      caveat: '간편결제는 제외입니다.'
+    },
+    {
+      id: 'credit-bonus',
+      eventId: 'credit-2026-11',
+      exclusiveGroup: null,
+      stackable: true,
+      services: ['chatgpt'],
+      title: '특별 지급 크레딧 $25',
+      kind: 'credits',
+      savingType: 'credit',
+      baselineUsd: null,
+      actualPriceUsd: null,
+      savingPeriodMonths: null,
+      savingUsd: null,
+      savingPercent: null,
+      faceValueUsd: 25,
+      savingOriginal: null,
+      eligibility: { audience: ['existing'], regions: ['global'], cards: [], verification: null },
+      applyBy: KST(9),
+      endsAt: null,
+      deadlineUnknown: false,
+      evidenceType: 'promo',
+      status: 'official',
+      url: 'https://example.com/credit',
+      verifiedAt: '2026-11-29',
+      caveat: '구독료 절감이 아닌 사용 크레딧입니다.'
+    },
+    {
+      id: 'usage-bonus',
+      eventId: 'usage-2026-11',
+      exclusiveGroup: null,
+      stackable: true,
+      services: ['chatgpt'],
+      title: '사용량 2배 프로모션',
+      kind: 'promo',
+      savingType: 'usage',
+      baselineUsd: 25,
+      actualPriceUsd: 25,
+      savingPeriodMonths: null,
+      savingUsd: null,
+      savingPercent: null,
+      faceValueUsd: null,
+      savingOriginal: null,
+      eligibility: { audience: ['new'], regions: ['global'], cards: [], verification: null },
+      applyBy: KST(1),
+      endsAt: KST(31),
+      deadlineUnknown: false,
+      evidenceType: 'promo',
+      status: 'official',
+      url: 'https://example.com/usage',
+      verifiedAt: '2026-11-29',
+      caveat: '금액 절감이 아닙니다.'
+    },
+    {
+      id: 'ends-only-promo',
+      eventId: 'ends-2026-11',
+      exclusiveGroup: null,
+      stackable: true,
+      services: ['opencode'],
+      title: '종료일만 있는 단가 할인',
+      kind: 'promo',
+      savingType: 'usage',
+      baselineUsd: null,
+      actualPriceUsd: null,
+      savingPeriodMonths: 1,
+      savingUsd: null,
+      savingPercent: 0.5,
+      faceValueUsd: null,
+      savingOriginal: null,
+      eligibility: { audience: ['anyone'], regions: ['global'], cards: [], verification: null },
+      applyBy: null,
+      endsAt: KST(2),
+      deadlineUnknown: true,
+      evidenceType: 'pricing',
+      status: 'official',
+      url: 'https://example.com/ends',
+      verifiedAt: '2026-11-29',
+      caveat: '토큰 단가 50% 할인입니다.'
+    },
+    {
+      id: 'closed-offer',
+      eventId: 'closed-2026-10',
+      exclusiveGroup: null,
+      stackable: true,
+      services: ['cursor'],
+      title: '종료된 학생 할인',
+      kind: 'student',
+      savingType: 'subscription',
+      baselineUsd: 20,
+      actualPriceUsd: 10,
+      savingPeriodMonths: 3,
+      savingUsd: 30,
+      savingPercent: 0.5,
+      faceValueUsd: null,
+      savingOriginal: null,
+      eligibility: { audience: ['student'], regions: ['global'], cards: [], verification: 'student' },
+      applyBy: KST(-3),
+      endsAt: KST(-1),
+      deadlineUnknown: false,
+      evidenceType: 'promo',
+      status: 'official',
+      url: 'https://example.com/closed',
+      verifiedAt: '2026-11-20',
+      caveat: '종료된 혜택입니다.'
     }
-  ],
-  researchNotes: [
-    { area: 'cashback', result: 'none', note: '카드사 캐시백은 확인하지 못했습니다.' },
-    { area: 'payment', result: 'partial', note: '해외결제 수수료는 카드사별로 다릅니다.' }
   ]
 };
 
-const ERROR_MESSAGE = '요금 데이터를 불러오지 못했습니다. 새로고침 후 다시 확인하세요.';
+const ERROR_MESSAGE = '혜택 데이터를 불러오지 못했습니다. 새로고침 후 다시 확인하세요.';
 
 async function mockDeals(page, { body = FIXTURE, status = 200 } = {}) {
   await page.route('**/deals.json*', (route) => route.fulfill({
@@ -92,49 +214,121 @@ async function mockDeals(page, { body = FIXTURE, status = 200 } = {}) {
   }));
 }
 
-test('AI 구독 카드 3건과 결과 건수를 보여준다', async ({ page }) => {
+test('혜택을 유형별 섹션과 지표로 보여준다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  await expect(page.locator('.subs-card')).toHaveCount(3);
-  await expect(page.locator('#subsResultCount')).toHaveText('3개');
-  await expect(page.locator('#totalCount')).toHaveText('3');
-  await expect(page.locator('[data-subs-id="chatgpt-plus-korea"]')).toContainText('실질 월 비용');
-  await expect(page.locator('[data-subs-id="gemini-ai-pro-expired"]')).toContainText('추정');
+  await expect(page.locator('.subs-card')).toHaveCount(7);
+  await expect(page.locator('#subsResultCount')).toHaveText('7개');
+  await expect(page.locator('#availableCount')).toHaveText('5');
+  await expect(page.locator('#pricedCount')).toHaveText('3');
+  await expect(page.locator('#endingCount')).toHaveText('3');
+  await expect(page.locator('.subs-section-head h2')).toContainText([
+    '기간형 할인', '1회성 혜택', '금액 환산 불가', '마감된 혜택'
+  ]);
+  const student = page.locator('[data-subs-id="student-plus-12m"]');
+  await expect(student).toContainText('학생 혜택 종료 후 갱신가');
+  await expect(student).toContainText('7,500원');
+  await expect(student).toContainText('90,000원 상당');
+  await expect(student).toContainText('(환산)');
+  await expect(student).toContainText('12개월 적용');
 });
 
-test('서비스 필터로 줄이고 초기화하면 전체로 돌아온다', async ({ page }) => {
+test('1회성 혜택은 캐시백 다음에 크레딧을, 각각 금액순으로 보여준다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  await page.locator('#subsService').selectOption('chatgpt');
-  await expect(page.locator('.subs-card')).toHaveCount(1);
-  await page.locator('#subsReset').click();
-  await expect(page.locator('.subs-card')).toHaveCount(3);
-  await expect(page.locator('#subsService')).toHaveValue('');
-  await expect(page.locator('#subsResultCount')).toHaveText('3개');
+  const once = page.locator('.subs-section').filter({ hasText: '1회성 혜택' });
+  const ids = await once.locator('.subs-card').evaluateAll((cards) => cards.map((card) => card.dataset.subsId));
+  expect(ids).toEqual(['cashback-large', 'cashback-small', 'credit-bonus']);
+  await expect(once.locator('[data-subs-id="credit-bonus"]')).toContainText('액면가');
+  await expect(once.locator('[data-subs-id="credit-bonus"]')).toContainText('$25');
 });
 
-test('지역 필터는 global 항목을 한국과 페루 양쪽에 포함한다', async ({ page }) => {
+test('마감된 혜택은 이용 가능 집계에서 빠지고 마감 섹션에 남는다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  await page.locator('#subsRegion').selectOption('korea');
+  const closed = page.locator('.subs-section').filter({ hasText: '마감된 혜택' });
+  await expect(closed.locator('.subs-card')).toHaveCount(1);
+  await expect(closed.locator('.subs-card')).toContainText('신청 마감');
+  await expect(page.locator('#availableCount')).toHaveText('5');
+});
+
+test('신청 마감이 없으면 혜택 종료일로 D-day를 표시한다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  const card = page.locator('[data-subs-id="ends-only-promo"]');
+  await expect(card.locator('.subs-dday')).toContainText('종료 D-2');
+  await expect(card.locator('.subs-dday')).toHaveClass(/soon/);
+});
+
+test('대상·유형 필터와 초기화가 동작한다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await page.locator('#subsAudience').selectOption('student');
   await expect(page.locator('.subs-card')).toHaveCount(2);
-  await expect(page.locator('[data-subs-id="claude-pro-global"]')).toHaveCount(1);
-
+  await page.locator('#subsKind').selectOption('cashback');
+  await expect(page.locator('.subs-card')).toHaveCount(0);
   await page.locator('#subsReset').click();
-  await page.locator('#subsRegion').selectOption('peru');
-  await expect(page.locator('.subs-card')).toHaveCount(2);
-  await expect(page.locator('[data-subs-id="claude-pro-global"]')).toHaveCount(1);
-  await expect(page.locator('[data-subs-id="chatgpt-plus-korea"]')).toHaveCount(0);
+  await expect(page.locator('.subs-card')).toHaveCount(7);
 });
 
-test('만료 항목은 expired 필터와 지표에 반영된다', async ({ page }) => {
+test('복수 서비스 혜택이 각 서비스 필터에 나타난다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  await expect(page.locator('#expiredCount')).toHaveText('1');
-  await page.locator('#subsStatus').selectOption('expired');
-  await expect(page.locator('.subs-card')).toHaveCount(1);
-  await expect(page.locator('.subs-card')).toHaveAttribute('data-subs-id', 'gemini-ai-pro-expired');
-  await expect(page.locator('.subs-card')).toContainText('만료');
+  for (const service of ['chatgpt', 'claude', 'cursor']) {
+    await page.locator('#subsService').selectOption(service);
+    await expect(page.locator('[data-subs-id="cashback-large"]')).toHaveCount(1);
+  }
+});
+
+test('중복 적용 불가 혜택에는 택1 배지가 붙는다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await expect(page.locator('[data-subs-id="cashback-large"] .subs-exclusive')).toHaveText('택1');
+  await expect(page.locator('[data-subs-id="cashback-small"] .subs-exclusive')).toHaveText('택1');
+  await expect(page.locator('[data-subs-id="usage-bonus"] .subs-exclusive')).toHaveCount(0);
+});
+
+test('검색어로 혜택을 좁힌다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await page.locator('#subsQuery').fill('학생');
+  await expect(page.locator('.subs-card')).toHaveCount(2);
+});
+
+test('정렬을 마감 임박 순으로 바꿀 수 있다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await page.locator('#subsSort').selectOption('deadline');
+  const once = page.locator('.subs-section').filter({ hasText: '1회성 혜택' });
+  const ids = await once.locator('.subs-card').evaluateAll((cards) => cards.map((card) => card.dataset.subsId));
+  expect(ids).toEqual(['cashback-large', 'cashback-small', 'credit-bonus']);
+});
+
+test('환율 기준과 원화 캐시백 참고값을 표시한다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await expect(page.locator('#subsFxNote')).toContainText('1,350원');
+  await expect(page.locator('#subsFxNote')).toContainText('참고값');
+  await expect(page.locator('[data-subs-id="cashback-large"]')).toContainText('≈ $11.11');
+});
+
+test('조사하지 못한 영역을 화면에 표시한다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await expect(page.locator('#subsNotes')).toBeVisible();
+  await expect(page.locator('#subsNoteList li')).toHaveCount(2);
+  await expect(page.locator('#subsNoteList')).toContainText('Claude · 확인 못 함');
+  await expect(page.locator('#subsNoteList')).toContainText('페루 · 부분 확인');
+});
+
+test('혜택이 0건이어도 정상 상태로 표시한다', async ({ page }) => {
+  await mockDeals(page, { body: { ...FIXTURE, items: [] } });
+  await page.goto('/ai-subs/');
+  await expect(page.locator('.subs-card')).toHaveCount(0);
+  await expect(page.locator('#subsEmpty')).toBeVisible();
+  await expect(page.locator('#subsEmptyMessage')).toHaveText('지금 확인된 혜택이 없습니다.');
+  await expect(page.locator('#availableCount')).toHaveText('0');
+  await expect(page.locator('#subsResultCount')).toHaveText('0개');
 });
 
 test('deals.json이 404면 오류 문구를 표시한다', async ({ page }) => {
@@ -143,12 +337,24 @@ test('deals.json이 404면 오류 문구를 표시한다', async ({ page }) => {
   await expect(page.locator('#subsEmpty')).toBeVisible();
   await expect(page.locator('#subsEmptyMessage')).toHaveText(ERROR_MESSAGE);
   await expect(page.locator('.subs-card')).toHaveCount(0);
+  await expect(page.locator('#availableCount')).toHaveText('-');
 });
 
 test('잘못된 JSON이면 예외 없이 오류 문구를 표시한다', async ({ page }) => {
   await mockDeals(page, { body: 'not json' });
   await page.goto('/ai-subs/');
   await expect(page.locator('#subsEmptyMessage')).toHaveText(ERROR_MESSAGE);
+});
+
+test('숨김 보기에서도 다른 필터가 함께 적용된다', async ({ page }) => {
+  await mockDeals(page);
+  await page.goto('/ai-subs/');
+  await page.locator('[data-subs-id="cashback-large"] .card-hide').click();
+  await expect(page.locator('[data-subs-id="cashback-large"]')).toHaveCount(0);
+
+  await page.locator('#subsStatus').selectOption('hidden');
+  await expect(page.locator('.subs-card')).toHaveCount(1);
+  await page.locator('#subsService').selectOption('gemini');
   await expect(page.locator('.subs-card')).toHaveCount(0);
 });
 
@@ -156,25 +362,20 @@ test('사이드 기그 확인 기록은 AI 구독 확인 상태에 영향을 주
   await mockDeals(page);
   await page.goto('/side-gigs/');
   await page.evaluate(() => {
-    localStorage.setItem('sideGigSeenIds', JSON.stringify([
-      'chatgpt-plus-korea', 'claude-pro-global', 'gemini-ai-pro-expired'
-    ]));
+    localStorage.setItem('sideGigSeenIds', JSON.stringify(['cashback-large', 'student-plus-12m']));
   });
-
   await page.goto('/ai-subs/');
   const card = page.locator('.subs-card').first();
   const id = await card.getAttribute('data-subs-id');
   await expect(card).toHaveClass(/is-unreviewed/);
   await card.hover();
   await expect(card).not.toHaveClass(/is-unreviewed/);
-  await expect(card.locator('.seen-status')).toBeVisible();
-
   const stored = await page.evaluate(() => ({
     ai: JSON.parse(localStorage.getItem('aiSubsSeenIds') || '[]'),
     side: JSON.parse(localStorage.getItem('sideGigSeenIds') || '[]')
   }));
   expect(stored.ai).toContain(id);
-  expect(stored.side).toContain('chatgpt-plus-korea');
+  expect(stored.side).toContain('cashback-large');
 });
 
 test('390/760/761/1440px에서 가로 스크롤이 없다', async ({ page }) => {
@@ -188,77 +389,10 @@ test('390/760/761/1440px에서 가로 스크롤이 없다', async ({ page }) => 
   }
 });
 
-test('검색어로 플랜을 좁힌다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-  await page.locator('#subsQuery').fill('Claude');
-  await expect(page.locator('.subs-card')).toHaveCount(1);
-  await expect(page.locator('.subs-card')).toHaveAttribute('data-subs-id', 'claude-pro-global');
-  await expect(page.locator('#subsResultCount')).toHaveText('1개');
-});
-
-test('혜택 유형과 결제 주기 필터가 각각 동작한다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-
-  await page.locator('#subsKind').selectOption('promo');
-  await expect(page.locator('.subs-card')).toHaveCount(1);
-  await expect(page.locator('.subs-card')).toHaveAttribute('data-subs-id', 'gemini-ai-pro-expired');
-
-  await page.locator('#subsReset').click();
-  await page.locator('#subsKind').selectOption('billing');
-  await expect(page.locator('.subs-card')).toHaveCount(2);
-
-  await page.locator('#subsReset').click();
-  await page.locator('#subsBilling').selectOption('annual');
-  await expect(page.locator('.subs-card')).toHaveCount(0);
-  await expect(page.locator('#subsEmptyMessage')).toHaveText('표시할 항목이 없습니다.');
-});
-
-test('기본 정렬은 공식 확인 → 확인 필요 → 만료 순이다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-  await expect(page.locator('.subs-card')).toHaveCount(3);
-  const order = await page.locator('.subs-card').evaluateAll((cards) => cards.map((card) => card.dataset.subsId));
-  expect(order).toEqual(['chatgpt-plus-korea', 'claude-pro-global', 'gemini-ai-pro-expired']);
-});
-
-test('숨김 보기에서도 다른 필터가 함께 적용된다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-  await page.locator('[data-subs-id="claude-pro-global"] .card-hide').click();
-  await expect(page.locator('[data-subs-id="claude-pro-global"]')).toHaveCount(0);
-
-  await page.locator('#subsStatus').selectOption('hidden');
-  await expect(page.locator('.subs-card')).toHaveCount(1);
-  await expect(page.locator('.subs-card')).toHaveAttribute('data-subs-id', 'claude-pro-global');
-
-  await page.locator('#subsService').selectOption('chatgpt');
-  await expect(page.locator('.subs-card')).toHaveCount(0);
-  await expect(page.locator('#subsEmptyMessage')).toHaveText('표시할 항목이 없습니다.');
-});
-
-test('USD 가격은 환율로 환산해 추정치를 함께 보여준다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-  await expect(page.locator('[data-subs-id="chatgpt-plus-korea"] .subs-approx')).toContainText('₩27,600');
-  await expect(page.locator('#subsFxNote')).toContainText('1,380원');
-  await expect(page.locator('#subsFxNote')).toContainText('출처');
-});
-
-test('확인하지 못한 영역을 하단에 표시한다', async ({ page }) => {
-  await mockDeals(page);
-  await page.goto('/ai-subs/');
-  await expect(page.locator('#subsNotes')).toBeVisible();
-  await expect(page.locator('#subsNoteList li')).toHaveCount(2);
-  await expect(page.locator('#subsNoteList')).toContainText('캐시백 · 미확인');
-  await expect(page.locator('#subsNoteList')).toContainText('결제 수수료·세금 · 부분 확인');
-});
-
 test('키보드 Tab으로 필터에 도달한다', async ({ page }) => {
   await mockDeals(page);
   await page.goto('/ai-subs/');
-  const filterIds = ['subsQuery', 'subsService', 'subsKind', 'subsRegion', 'subsBilling', 'subsStatus', 'subsReset'];
+  const filterIds = ['subsQuery', 'subsKind', 'subsService', 'subsAudience', 'subsRegion', 'subsStatus', 'subsSort', 'subsReset'];
   let reached = '';
   for (let i = 0; i < 20 && !reached; i += 1) {
     await page.keyboard.press('Tab');
