@@ -177,7 +177,7 @@ function savingBlock(item) {
     box.append(el('span', 'subs-price-label', '월 반복 할인'));
     const amount = el('div', 'subs-amount');
     amount.append(el('strong', '', original && finite(original.amount)
-      ? `최대 ${Number(original.amount).toLocaleString('ko-KR')}원`
+      ? `최대 ${Number(original.amount).toLocaleString('ko-KR')}${item.rewardLabel ? ` ${item.rewardLabel}` : '원'}`
       : `최대 ${usd(item.savingUsd)}`));
     if (original && finite(original.amount)) amount.append(el('span', 'chip subs-estimate', `≈ ${usd(item.savingUsd)}`));
     box.append(amount);

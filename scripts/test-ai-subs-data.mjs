@@ -61,7 +61,7 @@ for (const [index, note] of data.researchNotes.entries()) {
   assert.ok(typeof note.note === 'string' && note.note.trim(), `researchNotes[${index}] note is required`);
 }
 assert.ok(Array.isArray(data.sources) && data.sources.length > 0, 'sources must be a non-empty array so coverage gaps stay visible');
-const REQUIRED_CHANNELS = ['official', 'card_kr', 'card_global', 'community', 'regional'];
+const REQUIRED_CHANNELS = ['official', 'card_kr', 'card_global', 'telecom', 'bank_fintech', 'platform', 'community', 'regional'];
 const seenSources = new Set();
 for (const [index, source] of data.sources.entries()) {
   assert.ok(source && typeof source === 'object', `sources[${index}] must be an object`);

@@ -37,6 +37,9 @@
 | 12 | okx-card-subscription-50 | OKX Card 구독 캐시백 50% | 월 최대 $10(서비스 합산) | 마감 미확인 | 마감 미확인 | check | terms |
 | 13 | lotte-mastercard-claude-points | 롯데카드 마스터카드 Claude 결제 포인트 | 누적 2만/4만 원 → 1만/2만 포인트 | 2026-12-31 | 2026-12-31 | official | promo |
 | 14 | samsung-biz-id-select-ai | 삼성 BIZ iD SELECT AI 워크툴 20% 할인 | 통합 월 최대 6만 원 | 상시(카드 보유) | 상시 | check | terms |
+| 15 | skt-chatgpt-plus-2months | SKT ChatGPT Plus 2개월 무료(종료) | 정상가 $22 × 2개월 | 2026-02-28 | 2026-03-31 | official | promo |
+| 16 | lguplus-ai-45 | LG유플러스 AI 구독 45% 청구할인 | 월 최대 5,000원 | 2026-07-07 | 2026-07-07 | check | community |
+| 17 | hana-moving-online-ai-50 | 하나 MOVING AI 구독 50% 적립 | 월 최대 1만 하나머니 | 상시(카드 보유) | 상시 | official | terms |
 
 ### 근거 URL
 
@@ -67,6 +70,23 @@
 - OKX Card 구독 캐시백: https://okx.com/en-us/help/whats-the-okx-card-subscription-cashback — 50% back, 월 최대 $10, 첫 거래 전 사용자·선택 지역, 앱스토어 결제 제외. 한국 발급 가능 여부는 공개 자료로 미확인
 - 롯데카드: https://www.lottecard.co.kr/app/LPBNFDA_V300.lc?evnBultSeq=11391 — 2026-11-06~12-31, 마스터 개인 신용카드 Claude 외화결제 누적 2만/4만 원 → 1만/2만 네이버페이 포인트
 - 삼성카드 BIZ iD SELECT: https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1919 — 비즈팩 4 선택 시 AI 워크툴·인앱 20% 할인, 통합 월 6만 원
+- 하나 MOVING ONLINE모드: https://www.hanacard.co.kr/OPI41000000D.web?CD_PD_SEQ=19150 — AI 구독 50% 하나머니 적립, 전월 50만 원 이상, 월 1만
+- SKT 공식: https://news.sktelecom.com/215371 — 2025-09-19~2026-02-28 행사, 2개월 무료 쿠폰 2026-03-31까지, 정상가 $22/월, 신규·3개월 이상 미사용 고객. 종료됨
+- SKT T우주 약관: https://m.sktuniverse.co.kr/etc/event/detail?evtId=51 — 행사 조건 원문
+- LG유플러스: https://m.lguplus.com/benefit-event/past/82322 — 2026-06~07 AI 4종 45%·월 5,000원 (재진행 미확인)
+- KT 콘텐츠페이: 2차 블로그에서 50%+5,000원 사례만 확인, 공식 근거 없음 → **데이터에서 제외**(2026-11-29)
+
+## 2026-11-29 탐색 실행 기록
+
+| 검색어 | 검색처 | 발견 후보 | 판정 |
+| --- | --- | --- | --- |
+| 삼성카드 ChatGPT AI 구독 할인 | 구글 | BIZ iD SELECT 20% | 공식 확인 → check(세부 조건 미확인) |
+| 현대카드 AI 구독 캐시백 | 구글 | 10월 캐시백(종료) | 제외 |
+| 롯데카드 ChatGPT Claude 캐시백 | 구글 | Claude 1만/2만 포인트 | 공식 확인 → 게시 |
+| SKT KT LGU+ ChatGPT 무료 할인 | 구글 | SKT 2개월 무료, LGU+ 45%, KT 50% | SKT·LGU+ check, KT 제외 |
+| ChatGPT 제휴 프로모션 무료 통신사 | 구글 | 카카오뱅크 착붙 신한 10% | 확인 필요(다음 턴) |
+| OKX cashback ChatGPT reddit | 구글/Reddit | OKX 50%, Bybit 후기, Revolut 무료 | OKX check, Bybit 제외, Revolut 한국 미지원 |
+| 하나카드 MOVING ONLINE모드 AI | 구글 | AI 구독 50% 하나머니 | 공식 확인 → 게시 |
 
 ## 커뮤니티 스캔 기록 (2026-11-29)
 
