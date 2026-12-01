@@ -6,8 +6,11 @@ on:
     paths-ignore:
       - docs/jobs.json
       - profiles/dubu/public/jobs.json
+  # 2026-10-10~12-01 실측: "17 */6"의 4회 중 UTC 06시·18시 슬롯만 1~3시간 지연 실행되고
+  # 00시·12시 슬롯은 거의 전달되지 않았다. 하루 1회면 충분하므로, 실제로 전달되는
+  # 18시 슬롯만 남긴다(= 한국시간 03:17, 지연 감안 04~07시경 갱신).
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 18 * * *"
   workflow_dispatch:
 
 permissions:
