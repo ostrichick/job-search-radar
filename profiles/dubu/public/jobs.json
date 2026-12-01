@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T14:56:18.200Z",
+  "updatedAt": "2026-12-01T17:22:46.901Z",
   "jobs": [
     {
       "id": "himalayas-2e6b701219bfbbd405d8",
@@ -27,13 +27,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-14026585bae31de03393",
@@ -61,13 +61,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-021ae262c19494a3b784",
@@ -95,13 +95,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "English, Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-2273107b85b8d382bedb",
@@ -129,13 +129,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-e9e6d51911f7495d3095",
@@ -161,49 +161,49 @@
         "reason": "The stated region may include South Korea; employment, language and tax eligibility remain unverified.",
         "requiresVerification": true
       },
-      "languageFitStatus": "match",
-      "languageFitReason": "English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "languageFitStatus": "unknown",
+      "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T04:01:22.863Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
-      "id": "himalayas-01b275e7839238919295",
-      "title": "Synthetic Chemistry AI Trainer Specialist",
-      "company": "Rise Data Labs",
-      "source": "Himalayas",
-      "url": "https://himalayas.app/companies/rise-data-labs/jobs/synthetic-chemistry-ai-trainer-specialist?utm_source=api",
-      "description": "About this opportunity. About Rise Data Labs Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation. Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data. At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI. Job Overview Join Rise Data Labs as a Synthetic Chemistry AI Trainer Specialist, where you will play a crucial role in enhancing AI models by providing your expertise in synthetic chemistry. You will work collaboratively in a dynamic environment to train and improve AI through precise data annotation and validation. Key Responsibilities Train and improve AI models through comprehensive data annotation and labeling. Review and validate AI-generated content for accuracy and relevance in the field of synthetic chemistry. Provide domain expertise to enhance AI model performance and ensure data integrity. Engage in various AI training projects across multiple disciplines, contributing to a wide range of applications. Ensure high-quality data for machine learning applications by maintaining rigorous quality assurance standards. Required Skills and Qualifications Bachelor’s degree in Chemistry, Chemical Engineering, or a related field. Proven experience in synthetic chemistry with a strong understanding of chemical processes and methodologies. Familiarity with AI technologies and data annotation tools. Exceptional attention to detail and accuracy in data handling and content validation. Strong analytical skills and ability to work independently. Preferred Qualifications Master’s degree or PhD in Chemistry or a related field. Experience in AI model training and validation. Background in machine learning applications. Excellent communication and teamwork skills. What We Offer At Rise Data Labs , we value our employees and offer a collaborative work environment that encourages growth and innovation. We provide competitive hourly rates, flexible working hours, and opportunities for professional development in the exciting field of AI and data science. Originally posted on Himalayas",
-      "location": "Worldwide",
+      "id": "jobicy-b324b441422f5c879435",
+      "title": "Social & Content Manager",
+      "company": "Binance",
+      "source": "Jobicy",
+      "url": "https://jobicy.com/jobs/164957-social-content-manager",
+      "description": "Binance is a leading global blockchain ecosystem behind the world’s largest cryptocurrency exchange by trading volume and registered users. We are trusted by 300+ million people in 100+ countries for our industry-leading security, user fund transparency, trading engine speed, deep liquidity, and an unmatched portfolio of digital-asset products. Binance offerings range from trading and finance to education, research, payments, institutional services, and more. Our mission is to increase the freedom of money and financial access for people around the world. About the Role Binance is looking for a creative, data-driven marketer to own content, brand voice, social media and organic search across the Philippines and wider SEA. You'll be the local voice for one of the world's most recognised crypto brands — shaping how we show up on TikTok, X and Google in one of our fastest-moving regions, and turning that presence into measurable audience and organic growth. This is a hands-on, high-visibility role with direct regional exposure: your work ships in-market within days, not quarters. What You'll Do Build localized content across social, campaigns, blogs and marketing collateral — written to land with a PH audience, not translated at it. Own our local social channels end to end (Facebook, X, Instagram, TikTok and beyond): content calendars, publishing schedules, campaigns, community engagement and trend response. Grow organic search performance through keyword research, on-page optimization and content that ranks, coordinating with regional SEO teams on strategy. Protect brand consistency, ensuring every asset carries the right message and visual identity across SEA markets. Partner with regional marketing, designers, content creators, KOLs and media partners on SEA campaign execution, branding activities and product launches. Monitor social trends, competitor activity, brand sentiment and market insights to surface growth opportunities. Track and report on content, social, SEO and campaign performance — reach, engagement, follower growth, traffic and rankings — turning the numbers into clear recommendations and optimisation actions. What We're Looking For 2–4 years in content marketing, social media, branding or SEO — agency or in-house. Hands-on experience running social platforms for a brand: calendar planning, publishing and community engagement. Working knowledge of SEO tools and Google Analytics, and what content optimization actually means in practice. Comfort with data: able to read a performance report and decide what to change. Bilingual English/Tagalog is required to be able to coordinate with overseas partners and stakeholders. Self-directed — able to move without a full team around you. Nice to Haves Interest in or exposure to crypto, blockchain or Web3. Prior experience across multiple SEA markets. Why Binance Shape the future of finance Collaborate with world-class talent in a user-centric global organization with a flat structure Tackle challenging projects in a fast-paced and innovative enviornment with autonomy Thrive in a results-driven workplace with opportunities for career growth and continuous learning Competitive salary and company benefits Remote-first, work-from-home arrangement (may vary depending on the nature of the role and team) Binance is committed to being an equal opportunity employer. We believe that having a diverse workforce is fundamental to our success. By submitting a job application, you acknowledge that you have read our Candidate Privacy Notice . We may use artificial intelligence (AI) tools to support parts of the hiring process, such as reviewing applications, analyzing resumes, or assessing responses and identifying potential inconsistencies or verification signals in application materials based on available information. These tools assist our recruitment team but do not replace human judgment. Final hiring decisions are ultimately made by humans. If you would like more information about how your data is processed, please contact us.",
+      "location": "Philippines",
       "workplaceMode": "remote",
       "market": "online",
-      "category": "ai_data",
-      "postedAt": "2026-11-30T19:52:24.000Z",
+      "category": "content",
+      "postedAt": "2026-11-30T11:06:31.000Z",
       "deadline": null,
       "listingExpiresAt": null,
       "pay": null,
-      "languageRequirements": "공고 원문 확인 필요",
-      "eligibility": "한국에서 지원 가능성 있음 · Worldwide (확인 필요)",
-      "eligibilityStatus": "possible",
+      "languageRequirements": "English, Tagalog",
+      "eligibility": "한국 거주자 지원 가능 여부 확인 필요 · Philippines",
+      "eligibilityStatus": "unknown",
       "eligibilityDetail": {
-        "status": "possible",
-        "geoScope": "Worldwide",
-        "reason": "The stated region may include South Korea; employment, language and tax eligibility remain unverified.",
+        "status": "unknown",
+        "geoScope": "Philippines",
+        "reason": "Remote work is advertised, but working from South Korea has not been confirmed.",
         "requiresVerification": true
       },
       "languageFitStatus": "unknown",
-      "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "languageFitReason": "Tagalog 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
-      "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
+      "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
-      "firstSeenAt": "2026-12-01T04:01:22.863Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "firstSeenAt": "2026-12-01T17:22:46.901Z",
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-8417763bc6e412d58931",
@@ -231,13 +231,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "Japanese, Korean, Portuguese, French 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T04:01:22.863Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-69433f7dd26b603b7fa1",
@@ -265,13 +265,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T04:01:22.863Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-d24767c381920dee8e21",
@@ -299,13 +299,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-dac3d08c246b19060f44",
@@ -333,13 +333,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-b166e15360e81825f323",
@@ -367,13 +367,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "Spanish, English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-5c78c06afbced59be206",
@@ -401,13 +401,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-b044055e54dd15436516",
@@ -435,13 +435,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "Korean 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T04:01:27.933Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-e804a6340fdecf6c6da4",
@@ -469,13 +469,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-27T21:18:46.937Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-9b8d6b2b09297b4aaf54",
@@ -501,15 +501,15 @@
         "reason": "The stated region may include South Korea; employment, language and tax eligibility remain unverified.",
         "requiresVerification": true
       },
-      "languageFitStatus": "match",
-      "languageFitReason": "Spanish: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "languageFitStatus": "unknown",
+      "languageFitReason": "Spanish 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-26T21:33:29.126Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "jobicy-d300a41778e2164ee883",
@@ -537,13 +537,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Jobicy의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-25T21:43:17.748Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-3c7c331db13f45f193ee",
@@ -571,13 +571,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-18a1d3a498dd52fda9c6",
@@ -605,13 +605,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "Korean 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-06T04:01:39.890Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-e7871b70a2e120e90021",
@@ -639,13 +639,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "Korean 능력 또는 직무에 필요한 숙련도가 확인되지 않았습니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-09T02:30:45.303Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "himalayas-d6be9b1deaf6079665dc",
@@ -673,13 +673,13 @@
       },
       "languageFitStatus": "match",
       "languageFitReason": "English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "channel-corp--bb21291a044c643754cc",
@@ -709,12 +709,12 @@
       "eligibility": "Check language, hiring eligibility and job requirements at the employer site.",
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "Channel Corp. official Lever job posting feed. Job description is abbreviated; check original posting.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-19T07:28:39.070Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "remotive-070943a3485895acf31b",
@@ -742,13 +742,13 @@
       },
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "sourceKind": "public_api",
       "evidenceNote": "Remotive의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-10-19T01:38:30.324Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "greenhouse:krafton:8921058002",
@@ -769,14 +769,14 @@
       "description": "<div class=&quot;content-intro&quot;><p><span style=&quot;font-size: 10pt;&quot;>우리는 게이머의 로망을 실현하기 위해, 누구도 가지 않는 길을 갑니다.</span><br><span style=&quot;font-size: 10pt;&quot;>예상을 뛰어넘는 과감한 상상력과 기술로, 전 세계 팬들이 잊지 못할 세상을 만들기 위해 </span><span style=&quot;font-size: 10pt;&quot;>담대하게 도전하고 개척합니다.&nbsp;&nbsp;</span></p> <p><span style=&quot;font-size: 10pt;&quot;>We pioneer the path to players&#39; dreams.</span><br><span style=&quot;font-size: 10pt;&quot;>With bold imagination and breakthrough technology, </span><span style=&quot;font-size: 10pt;&quot;>we create unforgettable worlds for fans across the globe.</span></p> <hr> <p>&nbsp;</p></div><h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀(프로젝트)을 소개합니다.&nbsp;</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>크래프톤은 2022년부터 사회 공헌 사업의 일환으로 ‘크래프톤 정글’을 출범하여 기술 산업의 미래 인재, SW 개발자를 양성해오고 있습니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>크래프톤 정글은 경기도 용인에 위치한 크래프톤 정글 캠퍼스에서, 자기 주도적 학습과 몰입 경험, 팀 기반의 프로젝트 수행을 바탕으로 기본기가 탄탄한 개발자로 성장하게 하는 교육 과정을 운영하고 있습니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>Jungle Operations &amp; Outreach Team은 정글의 사업을 관리하며, 정글 브랜드 관리, 교육생 모집을 위한 마케팅 캠페인 실행, 지원 및 선발 절차, 교육 과정의 주요 행사, 교육생 지원과 같은 크래프톤 정글의 전반적인 사업과 운영을 담당합니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>정글의 지속 성장을 위하여 더 효과적인 마케팅 운영안을 설계/실행하고, 팀과 협업하여 정글을 성장시키는 여정에 참여하고 싶은 분을 기다립니다.</span></li> </ul> <h4>&nbsp;</h4> <h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀과 함께할 미션을 소개합니다.</strong></span></h3> <p><span style=&quot;font-size: 10pt;&quot;>Jungle Operations &amp; Outreach Team은 동료를 존중하는 태도와 끈기 있고 성숙한 사고, 긍정적인 에너지를 바탕으로 팀의 방향성에 맞추어 적극적으로 협력하는 팀 플레이어를 찾고 있습니다.</span></p> <ul> <li><span style=&quot;font-size: 10pt;&quot;><strong>[주요 역할]</strong></span> <ul> <li><span style=&quot;font-size: 10pt;&quot;>정글 교육 과정의 성과 극대화를 위하여 효과적인 캠페인 전략을 기획/실행하며, 타 사례와 정글의 캠페인 결과를 분석하고, 더 효과적인 실행 방안을 도출합니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>캠페인 정성/정량 데이터를 수집하고, 데이터 기반의 성과 분석 프로세스 및 대시보드 구축을 실행합니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>교육생 모집 선발, 학사운영 및 입소식, 수료식, 발표회 등 주요 교육 행사와 프로그램의 준비 및 실행, 운영을 지원합니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>교육과정이 원활하게 운영될 수 있도록 기타 운영 업무 전반을 지원합니다.</span></li> </ul> </li> <li><span style=&quot;font-size: 10pt;&quot;><strong>이 직무를 통해 이런 경험을 할 수 있습니다.</strong></span> <ul> <li><span style=&quot;font-size: 10pt;&quot;>교육 사업 기반의 캠페인 설계 및 실행, 교육 사업 분야에 대한 전문적 인사이트와 업무 경력을 축적할 수 있습니다.</span></li> <l",
       "eligibility": "지원자격 확인 필요",
       "languageRequirements": "공고 원문 확인 필요",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "회사 공식 Greenhouse 채용목록 · Employment Type: Contractor · Sector: Chairman Projects · Corp./Studios: KRAFTON · Job Category - Art:  · Job Category - Business & Service:  · Job Category - Data:  · Job Category - Development Management:  · Job Category - Game Design:  · Job Category - Tech:  · Job Category - TA:  · Job Category - QA:  · Job Category - Sound:  · Job Category - U",
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-10-28T22:37:03.341Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "greenhouse:krafton:8904989002",
@@ -797,14 +797,14 @@
       "description": "<div class=&quot;content-intro&quot;><p><span style=&quot;font-size: 10pt;&quot;>우리는 게이머의 로망을 실현하기 위해, 누구도 가지 않는 길을 갑니다.</span><br><span style=&quot;font-size: 10pt;&quot;>예상을 뛰어넘는 과감한 상상력과 기술로, 전 세계 팬들이 잊지 못할 세상을 만들기 위해 </span><span style=&quot;font-size: 10pt;&quot;>담대하게 도전하고 개척합니다.&nbsp;&nbsp;</span></p> <p><span style=&quot;font-size: 10pt;&quot;>We pioneer the path to players&#39; dreams.</span><br><span style=&quot;font-size: 10pt;&quot;>With bold imagination and breakthrough technology, </span><span style=&quot;font-size: 10pt;&quot;>we create unforgettable worlds for fans across the globe.</span></p> <hr> <p>&nbsp;</p></div><h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀(프로젝트)을 소개합니다.&nbsp;</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>배틀그라운드 모바일(PUBG Mobile)은 2018년 5월부터 한국 지역에서 서비스 되고 있는 PUBG의 모바일 버전 게임입니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>배틀그라운드 모바일 서비스 조직은 배틀그라운드 모바일의 전반적인 서비스 전략을 세우고, 실행하며, 게임 서비스를 위해 협업하는 많은 유관 부서의 커뮤니케이션 허브 역할을 수행 하고 있습니다.</span></li> <li><span style=&quot;font-size: 10pt;&quot;>배틀그라운드 모바일 서비스 조직은 팬 분들께서 안정적으로 게임을 플레이 할 수 있는 환경을 마련하고, 즐거움을 느끼실 수 있는 콘텐츠를 기획하고 운영합니다.</span></li> </ul> <h4>&nbsp;</h4> <h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀과 함께할 미션을 소개합니다.</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;><strong>캠페인 운영</strong></span> <ul> <li><span style=&quot;font-size: 10pt;&quot;>업데이트/시즌/콜라보/이스포츠 등 라이브 서비스 마케팅 캠페인 기획 참여 및 운영</span></li> <li><span style=&quot;font-size: 10pt;&quot;>디지털·SNS·인플루언서 등 멀티 채널 캠페인 운영 및 성과 측정</span></li> <li><span style=&quot;font-size: 10pt;&quot;>이스포츠 대회·리그 연계 마케팅 운영 지원 및 파트너(팀·선수·스트리머 등) 협업 실행</span></li> </ul> </li> <li><span style=&quot;font-size: 10pt;&quot;><strong>콘텐츠 &amp; 크리에이티브</strong></span> <ul> <li><span style=&quot;font-size: 10pt;&quot;>YouTube·TikTok·Meta 등 주요 미디어 콘텐츠 제작 진행 및 운영</span></li> <li><span style=&quot;font-size: 10pt;&quot;>대행사·크리에이터 협업을 통한 콘텐츠 제작 및 일정 관리</span></li> </ul> </li> <li><span style=&quot;font-size: 10pt;&quot;><strong>데이터 분석 &amp; 리포팅</strong></span> <ul> <li><span style=&quot;font-size: 10pt;&quot;>캠페인 성과 데이터 수집 및 정리</span></li> <li><span style=&quot;font-size: 10pt;&quot;>채널별(디지털·SNS·인플루언서) 성과 지표 트래킹 및 대시보드 업데이트</span></li> </ul> </li> </ul> <p>&nbsp;</p> <h3><span style=&quot;font-size: 12pt;&quot;><strong>이런 경험을 가진 분과 함께 성장하고 싶습니다! (필수요건)</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>마케팅 경력&nbsp;1년차 이상</span></li> <li><span style=&qu",
       "eligibility": "지원자격 확인 필요",
       "languageRequirements": "공고 원문 확인 필요",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "회사 공식 Greenhouse 채용목록 · Employment Type: Contractor · Sector: IP Franchise · Corp./Studios: KRAFTON · Job Category - Art:  · Job Category - Business & Service: Marketing · Job Category - Data:  · Job Category - Development Management:  · Job Category - Game Design:  · Job Category - Tech:  · Job Category - TA:  · Job Category - QA:  · Job Category - Sound:  · Job Category",
       "languageFitStatus": "unknown",
       "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-10-26T13:05:13.850Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-c43db93536aa80badfee",
@@ -844,7 +844,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Individual JOBPLOY employer posting inspected 2026-10-22. The page explicitly displays Registration 2026-10-15; this is recorded as postedAt. Recruitment status and compensation are not otherwise verified. Original listing mixes one-day sample shoots",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-5596a60ad13a64729f62",
@@ -884,7 +884,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Hanultari page says posted 2026-10-13 and open until filled when checked on 2026-10-19. Included as an adjacent foreign-language opportunity, not a marketing role.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "greenhouse:krafton:8798601002",
@@ -905,14 +905,14 @@
       "description": "<div class=&quot;content-intro&quot;><p><span style=&quot;font-size: 10pt;&quot;>우리는 게이머의 로망을 실현하기 위해, 누구도 가지 않는 길을 갑니다.</span><br><span style=&quot;font-size: 10pt;&quot;>예상을 뛰어넘는 과감한 상상력과 기술로, 전 세계 팬들이 잊지 못할 세상을 만들기 위해 </span><span style=&quot;font-size: 10pt;&quot;>담대하게 도전하고 개척합니다.&nbsp;&nbsp;</span></p> <p><span style=&quot;font-size: 10pt;&quot;>We pioneer the path to players&#39; dreams.</span><br><span style=&quot;font-size: 10pt;&quot;>With bold imagination and breakthrough technology, </span><span style=&quot;font-size: 10pt;&quot;>we create unforgettable worlds for fans across the globe.</span></p> <hr> <p>&nbsp;</p></div><h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀(프로젝트)을 소개합니다.&nbsp;</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>KRAFTON Localization Department는 다양한 장르의 독창적인 게임을 전 세계 플레이어가 각자의 언어와 문화 안에서 자연스럽게 경험할 수 있도록 지원하는 조직입니다. 단순히 언어를 번역하는 것을 넘어, 게임의 세계관과 캐릭터, 플레이 경험이 각 언어에서도 온전히 전달될 수 있도록 번역 품질과 로컬라이제이션 프로세스 전반을 담당합니다. 플레이어가 사용하는 언어로 KRAFTON의 경험을 새롭게 구현하고 전달하는 일에 큰 열정을 가지고 있습니다.</span></li> </ul> <h4>&nbsp;</h4> <h3><span style=&quot;font-size: 12pt;&quot;><strong>우리 팀과 함께할 미션을 소개합니다.</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>사람 번역 및 AI 번역으로 제작되는 게임 콘텐츠의 번역, 편집 및 교정</span></li> <li><span style=&quot;font-size: 10pt;&quot;>한국어 로컬라이제이션의 최종 품질을 담당하며, 게임 전반의 언어적 품질, 일관성 및 톤 관리</span></li> <li><span style=&quot;font-size: 10pt;&quot;>용어집, 스타일 가이드 및 언어 품질 가이드라인을 작성하고, 외부 벤더와 협업하여 일관된 품질 기준 유지</span></li> <li><span style=&quot;font-size: 10pt;&quot;>정립된 지표와 평가 체계를 기반으로 번역 품질을 평가하고 언어 품질 보증 업무를 계획 및 수행</span></li> <li><span style=&quot;font-size: 10pt;&quot;>AI 번역 콘텐츠를 검토하고, 모델, 프롬프트 및 후처리 로직을 포함한 번역 품질 개선 프로세스에 언어적 피드백 제공</span></li> </ul> <p>&nbsp;</p> <h3><span style=&quot;font-size: 12pt;&quot;><strong>이런 경험을 가진 분과 함께 성장하고 싶습니다! (필수요건)</strong></span></h3> <ul> <li><span style=&quot;font-size: 10pt;&quot;>게임 로컬라이제이션 분야에서 번역, 편집 또는 언어 품질 검수 업무를 1년 이상 수행한 경험이 있으신 분</span></li> <li><span style=&quot;font-size: 10pt;&quot;>게임 내 내러티브와 UI 등 다양한 맥락을 고려하여 자연스럽고 유려한 한국어를 작성할 수 있는 뛰어난 언어 감각과 문장력을 갖추신 분</span></li> <li><span style=&quot;font-size: 10pt;&quot;>영어 원문의 의미와 뉘앙스를 정확하게 이해하고, 언어 및 문화적 맥락을 고려하여 자연스러운 한국어로 전달할 수 있으신 분</span></li> <li><span style=&quot;font-size: 10pt;&quot;>게임 메커니즘과 게임 용어에 대한 폭넓은 지식과 이해를 갖추신 분</span></li> <li><span style=&quot;font-size: 10pt;&quot;>다양한 게임 장르와 각 장르의 특성, 플레이어가 사용하는 언어와 문화에 대한 높은 이해도를 갖추신 분</span></li> <li><span style=&quot;font-size: 10pt;&quot;>AI",
       "eligibility": "지원자격 확인 필요",
       "languageRequirements": "공고 원문 확인 필요",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "회사 공식 Greenhouse 채용목록 · Employment Type: Contractor · Sector: Corporate Support · Corp./Studios: KRAFTON · Job Category - Art:  · Job Category - Business & Service: Localization · Job Category - Data:  · Job Category - Development Management:  · Job Category - Game Design:  · Job Category - Tech:  · Job Category - TA:  · Job Category - QA:  · Job Category - Sound:  · Job ",
       "languageFitStatus": "mismatch",
       "languageFitReason": "Korean: 현재 확인된 언어 역량으로는 직무 요구 수준을 충족한다고 판단하기 어렵습니다. 실제 능력과 요건 확인 필요.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-11-21T23:41:09.467Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-1f9800509bb3522ae05b",
@@ -954,7 +954,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. KOWORK individual posting accessed October 19, 2026. No publication date or application deadline available and English proficiency is not confirmed; do not treat this as guaranteed regular employment.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-580baca867247b0c90cb",
@@ -996,7 +996,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Individual KOWORK employer job URL accessed 2026-10-22. The page does not show a posting date, deadline or compensation percentage. A sales commission is mentioned, but no earnings are guaranteed; no claim of current vacancy is made.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-741bf8066b0654346551",
@@ -1038,7 +1038,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. KOWORK page accessible and inspected on 2026-10-19. No posting date/deadline shown; video-production fit and current availability require confirmation.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-9b5b24357b50bf22edf5",
@@ -1080,7 +1080,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Original KOWORK page was accessible and inspected on 2026-10-19. No posting date or deadline is visible; confirm current availability with the employer before applying.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-9cc188a24d985a5e6ddf",
@@ -1122,7 +1122,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Individual KOWORK employer job URL inspected 2026-10-22. The listing has no confirmed posting date or deadline and displays contradictory Korean/basic Korean requirements across its multilingual text; availability, working arrangements and actual pay",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-a0fec175ac7ef0810e85",
@@ -1164,7 +1164,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. KOWORK page accessible and inspected on 2026-10-19. No post date/deadline shown; verify the opening and work authorization with the employer.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-19T20:40:16.587Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-ba18b0cd9396d2985ebe",
@@ -1204,7 +1204,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. Official company careers index and individual application page checked October 19, 2026. The index reads HIRING while the start date in the role description is in the past; no reliable posting date/deadline. Contract schedule is inconsistent on sourc",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-28T20:04:29.570Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-c6ebf648457ff48a43b9",
@@ -1246,7 +1246,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. KOWORK page accessible and inspected on 2026-10-19. No posting date/deadline shown; confirm current hiring status before applying.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-20T01:24:28.908Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "curated-eac3cce711b15d75ed1d",
@@ -1286,7 +1286,7 @@
       "evidenceNote": "Manually reviewed the source page on 2026-11-28. NOT refreshed by the automated crawler. Recheck the original job for current availability. New public path: Wanted startup job board. The posting was still listed on 2026-11-17; deadline is rolling. Korean level and visa support are not stated, so the lead is conditional.",
       "collectionState": "seen",
       "firstSeenAt": "2026-11-17T04:02:51.250Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "kowork-2f9de81e2dc61c9a2506",
@@ -1310,12 +1310,12 @@
       "languageFitReason": "Sinhala, Vietnamese, Korean: 현재 확인된 언어 역량으로는 직무 요구 수준을 충족한다고 판단하기 어렵습니다. 실제 능력과 요건 확인 필요.",
       "eligibilityStatus": "possible",
       "eligibility": "Current residence: Korea residents only TOPIK TOPIK Level 2 or above; Required visas: Student Visa (D-2) Job Seeking Visa (D-10) Accompanying Family (F-1, F-3) Residence (F-2) Overseas Korean (F-4) International Marriage (F-6)",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "Minimal structured metadata and source link only. No description text or copyrighted images reproduced.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
-      "lastSeenAt": "2026-12-01T14:56:18.200Z"
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "id": "kowork-ea5b8afae6998cbc1a96",
@@ -1339,11 +1339,45 @@
       "languageFitReason": "English: 등록된 언어 정보와 공고의 확인된 언어 단서가 일치합니다. 세부 지원 자격은 확인 필요.",
       "eligibilityStatus": "possible",
       "eligibility": "Preferred visas: Job Seeking Visa (D-10) Employment Visa (E-1 ~ E-7) Residence (F-2) Overseas Korean (F-4) Permanent Residence (F-5) International Marriage (F-6)",
-      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "verifiedAt": "2026-12-01T17:22:46.901Z",
       "evidenceNote": "Minimal structured metadata and source link only. No description text or copyrighted images reproduced.",
       "legacyIds": [],
       "collectionState": "seen",
       "firstSeenAt": "2026-12-01T14:56:18.200Z",
+      "lastSeenAt": "2026-12-01T17:22:46.901Z"
+    },
+    {
+      "id": "himalayas-01b275e7839238919295",
+      "title": "Synthetic Chemistry AI Trainer Specialist",
+      "company": "Rise Data Labs",
+      "source": "Himalayas",
+      "url": "https://himalayas.app/companies/rise-data-labs/jobs/synthetic-chemistry-ai-trainer-specialist?utm_source=api",
+      "description": "About this opportunity. About Rise Data Labs Rise Data Labs is a leading AI training and data annotation company that specializes in creating high-quality training data for artificial intelligence systems. We work with top AI companies and research institutions to improve machine learning models through expert human annotation and validation. Our team of domain specialists, subject matter experts, and quality assurance professionals work across various fields including economics, finance, psychology, computer science, business, mathematics, chemistry, physics, and engineering. We pride ourselves on our attention to detail, domain expertise, and commitment to delivering accurate, high-quality training data. At Rise Data Labs , we believe in the power of human expertise to enhance AI capabilities. We offer our team members the opportunity to work on cutting-edge AI projects while contributing their specialized knowledge to advance the field of artificial intelligence. Our flexible, remote-first approach allows experts from around the world to participate in shaping the future of AI. Job Overview Join Rise Data Labs as a Synthetic Chemistry AI Trainer Specialist, where you will play a crucial role in enhancing AI models by providing your expertise in synthetic chemistry. You will work collaboratively in a dynamic environment to train and improve AI through precise data annotation and validation. Key Responsibilities Train and improve AI models through comprehensive data annotation and labeling. Review and validate AI-generated content for accuracy and relevance in the field of synthetic chemistry. Provide domain expertise to enhance AI model performance and ensure data integrity. Engage in various AI training projects across multiple disciplines, contributing to a wide range of applications. Ensure high-quality data for machine learning applications by maintaining rigorous quality assurance standards. Required Skills and Qualifications Bachelor’s degree in Chemistry, Chemical Engineering, or a related field. Proven experience in synthetic chemistry with a strong understanding of chemical processes and methodologies. Familiarity with AI technologies and data annotation tools. Exceptional attention to detail and accuracy in data handling and content validation. Strong analytical skills and ability to work independently. Preferred Qualifications Master’s degree or PhD in Chemistry or a related field. Experience in AI model training and validation. Background in machine learning applications. Excellent communication and teamwork skills. What We Offer At Rise Data Labs , we value our employees and offer a collaborative work environment that encourages growth and innovation. We provide competitive hourly rates, flexible working hours, and opportunities for professional development in the exciting field of AI and data science. Originally posted on Himalayas",
+      "location": "Worldwide",
+      "workplaceMode": "remote",
+      "market": "online",
+      "category": "ai_data",
+      "postedAt": "2026-11-30T19:52:24.000Z",
+      "deadline": null,
+      "listingExpiresAt": null,
+      "pay": null,
+      "languageRequirements": "공고 원문 확인 필요",
+      "eligibility": "한국에서 지원 가능성 있음 · Worldwide (확인 필요)",
+      "eligibilityStatus": "possible",
+      "eligibilityDetail": {
+        "status": "possible",
+        "geoScope": "Worldwide",
+        "reason": "The stated region may include South Korea; employment, language and tax eligibility remain unverified.",
+        "requiresVerification": true
+      },
+      "languageFitStatus": "unknown",
+      "languageFitReason": "공고에서 요구 언어를 확정할 근거가 부족합니다.",
+      "verifiedAt": "2026-12-01T14:56:18.200Z",
+      "sourceKind": "public_api",
+      "evidenceNote": "Himalayas의 공개 API 수집 기록. 지원 요건 및 현재 모집 여부는 연결된 원문에서 재확인 필요",
+      "legacyIds": [],
+      "collectionState": "not_seen",
+      "firstSeenAt": "2026-12-01T04:01:22.863Z",
       "lastSeenAt": "2026-12-01T14:56:18.200Z"
     },
     {
@@ -8929,23 +8963,23 @@
       "source": "Remotive",
       "status": "ok",
       "count": 1,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "1/1 요청 완료. 1개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://remotive.com/api/remote-jobs?limit=500"
     },
     {
       "source": "Jobicy",
       "status": "ok",
-      "count": 6,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
-      "detail": "4/4 요청 완료. 6개 관련 공고. 출처 공고 URL 원문 확인 필요",
+      "count": 7,
+      "checkedAt": "2026-12-01T17:22:46.901Z",
+      "detail": "4/4 요청 완료. 7개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://jobicy.com/api/v2/remote-jobs?count=200"
     },
     {
       "source": "Remote OK",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "1/1 요청 완료. 0개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://remoteok.com/api"
     },
@@ -8953,23 +8987,23 @@
       "source": "Arbeitnow",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "1/1 요청 완료. 0개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://www.arbeitnow.com/api/job-board-api?page=1"
     },
     {
       "source": "Himalayas",
       "status": "ok",
-      "count": 15,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
-      "detail": "9/9 요청 완료. 15개 관련 공고. 출처 공고 URL 원문 확인 필요",
+      "count": 14,
+      "checkedAt": "2026-12-01T17:22:46.901Z",
+      "detail": "9/9 요청 완료. 14개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://himalayas.app/jobs/api/search?q=korean&country=KR&sort=recent&page=1"
     },
     {
       "source": "RemoteJobs.org",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "5/5 요청 완료. 0개 관련 공고. 출처 공고 URL 원문 확인 필요",
       "url": "https://remotejobs.org/api/v1/jobs?q=korean&country=KR&eligibility=known&limit=50"
     },
@@ -8977,34 +9011,33 @@
       "source": "KRAFTON",
       "status": "ok",
       "count": 3,
-      "detail": "회사 공식 Greenhouse 목록 67건 확인, 한국 근무지·관련 직무·최근 90일 기준 3건 보존",
-      "checkedAt": "2026-12-01T14:56:18.200Z"
+      "detail": "회사 공식 Greenhouse 목록 68건 확인, 한국 근무지·관련 직무·최근 90일 기준 3건 보존",
+      "checkedAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "source": "Appier",
       "status": "ok",
       "count": 0,
       "detail": "회사 공식 Greenhouse 목록 57건 확인, 한국 근무지·관련 직무·최근 90일 기준 0건 보존",
-      "checkedAt": "2026-12-01T14:56:18.200Z"
+      "checkedAt": "2026-12-01T17:22:46.901Z"
     },
     {
       "source": "ShopBack",
-      "status": "error",
+      "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.lever.co/shopback-2",
-      "durationMs": 12001,
-      "timeoutMs": 12000,
+      "durationMs": 2714,
       "retryCount": 0,
-      "detail": "The operation was aborted due to timeout"
+      "detail": "63 employer postings checked; 0 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
     {
       "source": "Xsolla",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.lever.co/xsolla",
-      "durationMs": 700,
+      "durationMs": 300,
       "retryCount": 0,
       "detail": "186 employer postings checked; 0 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
@@ -9012,9 +9045,9 @@
       "source": "Channel Corp.",
       "status": "ok",
       "count": 1,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.lever.co/zoyi",
-      "durationMs": 443,
+      "durationMs": 3248,
       "retryCount": 0,
       "detail": "75 employer postings checked; 1 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
@@ -9022,9 +9055,9 @@
       "source": "Match Group",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.lever.co/matchgroup",
-      "durationMs": 482,
+      "durationMs": 260,
       "retryCount": 0,
       "detail": "75 employer postings checked; 0 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
@@ -9032,9 +9065,9 @@
       "source": "Sahara AI",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.ashbyhq.com/Sahara",
-      "durationMs": 128,
+      "durationMs": 44,
       "retryCount": 0,
       "detail": "3 employer postings checked; 0 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
@@ -9042,9 +9075,9 @@
       "source": "Plaud",
       "status": "ok",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "url": "https://jobs.ashbyhq.com/Plaud",
-      "durationMs": 86,
+      "durationMs": 30,
       "retryCount": 0,
       "detail": "50 employer postings checked; 0 Korea-based, role-relevant leads under the 90-day age policy. All eligibility unverified."
     },
@@ -9053,28 +9086,28 @@
       "status": "ok",
       "count": 2,
       "url": "https://kowork.kr/en",
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "One public list with 15 cards, 6 limited detail checks. 2 profile-relevant leads. No full description copied; current opening status must be verified."
     },
     {
       "source": "ChatGPT Research",
       "status": "manual",
       "count": 11,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "11 individually researched leads; 2 excluded or expired; 23 manually withdrawn from the radar. Not live-checked at each scheduled refresh."
     },
     {
       "source": "사용자 저장 공고",
       "status": "not_configured",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "config/manual-jobs.json 미생성. 선택 기능"
     },
     {
       "source": "Upwork",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Upwork 공개 RSS 자동 수집 기능이 중단되어 검색 결과를 생성하지 않습니다. 계정 로그인 후 수동 검색 링크를 이용하세요.",
       "url": "https://www.upwork.com/nx/search/jobs/",
       "manualSearches": [
@@ -9104,7 +9137,7 @@
       "source": "K-WORK",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Korean government SME/foreign talent job platform. Each listing needs language and visa verification. Original-site browsing only.",
       "url": "https://k-work.or.kr/empmnInfo/empmn/list.do"
     },
@@ -9112,7 +9145,7 @@
       "source": "Hanultari",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Seoul multicultural-family job portal. Automatic republication restricted; verify jobs at original source.",
       "url": "https://mcfamily.or.kr/en/jobs/opening"
     },
@@ -9120,7 +9153,7 @@
       "source": "JOBPLOY",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Foreigner-focused Korea jobs. Terms restrict unlicensed copying; use original-site search.",
       "url": "https://www.jobploy.kr/en"
     },
@@ -9128,7 +9161,7 @@
       "source": "Wanted",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Additional Korean employer listings for Spanish-language content and marketing. Search on the original site; individual postings can already be closed.",
       "url": "https://www.wanted.co.kr/"
     },
@@ -9136,7 +9169,7 @@
       "source": "ProZ",
       "status": "manual",
       "count": 0,
-      "checkedAt": "2026-12-01T14:56:18.200Z",
+      "checkedAt": "2026-12-01T17:22:46.901Z",
       "detail": "Specialist translation and localization jobs; verify deadlines, professional experience and ability to work from Korea on each original posting.",
       "url": "https://www.proz.com/translation-jobs"
     }
