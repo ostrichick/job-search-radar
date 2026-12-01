@@ -7,6 +7,8 @@ if (process.env.HOUSEHOLD_BROWSER_PATH) test.use({ launchOptions: { executablePa
 test('가구 지원 목록은 공식 링크와 신청기한을 구분한다', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // Keep the eight-card snapshot valid after the 2026-12-01 TOPIK deadline.
+  await page.clock.install({ time: new Date('2026-11-20T12:00:00+09:00') });
   await page.goto('/household/');
   await expect(page.getByRole('heading', { name: /우리 집에 맞는 혜택을/ })).toBeVisible();
   await expect(page.locator('#totalCount')).toHaveText('8');
@@ -152,8 +154,269 @@ test('별도 IndexedDB로 가구 정보와 신청 메모를 저장하고 새로�
   expect(after).toEqual(before);
 });
 
+test('두 탭에서 다른 카드와 같은 카드의 상태·메모를 교차 저장해도 잃지 않는다', async ({ context }) => {
+  const tabA = await context.newPage();
+  const tabB = await context.newPage();
+  const readHousehold = (page) => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('jeonju-household-support-v1');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('household', 'readonly');
+      const request = tx.objectStore('household').get('current');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record || null;
+  });
+  const readRecord = (page, id) => readHousehold(page).then((record) => record?.tracking?.[id] || null);
+  const field = (page, id, role) => page.locator(`[data-program-id="${id}"]`).getByRole(role, { name: /신청 상태|개인 메모/ });
+
+  await tabA.goto('/household/');
+  await tabB.goto('/household/');
+  await expect(tabA.locator('[data-program-id="tomorrow-learning-2026"]')).toBeVisible();
+  await expect(tabB.locator('[data-program-id="employment-support-i-2026"]')).toBeVisible();
+
+  // Tab A saves first. Tab B still holds its pre-save state, so a full-state
+  // write would erase this record when the second tab saves another card.
+  await field(tabA, 'tomorrow-learning-2026', 'combobox').selectOption('preparing');
+  await expect.poll(() => readRecord(tabA, 'tomorrow-learning-2026').then((record) => record?.status)).toBe('preparing');
+  await field(tabB, 'employment-support-i-2026', 'combobox').selectOption('applied');
+  await expect.poll(() => readRecord(tabB, 'employment-support-i-2026').then((record) => record?.status)).toBe('applied');
+  expect((await readRecord(tabA, 'tomorrow-learning-2026'))?.status).toBe('preparing');
+
+  await tabA.reload();
+  await expect(tabA.locator('[data-program-id="tomorrow-learning-2026"] select')).toHaveValue('preparing');
+  await expect(tabA.locator('[data-program-id="employment-support-i-2026"] select')).toHaveValue('applied');
+
+  // Same card, different fields: A edits only the note, then stale B edits only
+  // the status. The stored record must keep both.
+  const note = tabA.locator('[data-program-id="tomorrow-learning-2026"] textarea');
+  await note.fill('교차 저장 메모');
+  await note.blur();
+  await expect.poll(() => readRecord(tabA, 'tomorrow-learning-2026').then((record) => record?.note)).toBe('교차 저장 메모');
+  await tabB.locator('[data-program-id="tomorrow-learning-2026"] select').selectOption('finished');
+  await expect.poll(() => readRecord(tabB, 'tomorrow-learning-2026').then((record) => `${record?.status}|${record?.note}`))
+    .toBe('finished|교차 저장 메모');
+
+  await tabB.reload();
+  await expect(tabB.locator('[data-program-id="tomorrow-learning-2026"] select')).toHaveValue('finished');
+  await expect(tabB.locator('[data-program-id="tomorrow-learning-2026"] textarea')).toHaveValue('교차 저장 메모');
+
+  // Tab A stores a profile value. Tab B's form was drawn before that value
+  // existed; after B reconciles A's value into state, submitting B's unchanged
+  // form must not send an empty birth year and clear A's value.
+  await tabA.locator('#profileToggle').click();
+  await tabA.locator('#selfBirthYear').fill('1988');
+  await tabA.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect.poll(() => readHousehold(tabA).then((record) => record?.profile?.selfBirthYear)).toBe('1988');
+  await tabB.locator('#profileToggle').click();
+  await tabB.locator('[data-program-id="housing-benefit-2026"] select').selectOption('interested');
+  await expect.poll(() => readHousehold(tabB).then((record) => record?.profile?.selfBirthYear)).toBe('1988');
+  await tabB.locator('[name=housing]').selectOption('monthly');
+  await tabB.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect.poll(() => readHousehold(tabB).then((record) => `${record?.profile?.selfBirthYear}|${record?.profile?.housing}`))
+    .toBe('1988|monthly');
+  await tabB.reload();
+  await expect(tabB.locator('#selfBirthYear')).toHaveValue('1988');
+  await expect(tabB.locator('[name=housing]')).toHaveValue('monthly');
+});
+
+test('저장 실패 뒤 같은 카드와 프로필 재제출은 최신 값을 DB와 백업에 반영한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    let failedStatus = false;
+    let failedProfile = false;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (!failedStatus && value?.tracking?.['tomorrow-learning-2026']?.status === 'preparing') {
+        failedStatus = true;
+        this.transaction.abort();
+        return {};
+      }
+      if (!failedProfile && value?.profile?.selfBirthYear === '1988') {
+        failedProfile = true;
+        this.transaction.abort();
+        return {};
+      }
+      return originalPut.call(this, value, key);
+    };
+  });
+  const readStored = () => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('jeonju-household-support-v1');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('household', 'readonly');
+      const request = tx.objectStore('household').get('current');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record;
+  });
+
+  await page.goto('/household/');
+  const card = page.locator('[data-program-id="tomorrow-learning-2026"]');
+  await card.getByRole('combobox', { name: /신청 상태/ }).selectOption('preparing');
+  await expect(page.locator('#notice')).toContainText('저장하지 못했습니다');
+  await card.getByRole('combobox', { name: /신청 상태/ }).selectOption('applied');
+  await expect.poll(() => readStored().then((record) => record?.tracking?.['tomorrow-learning-2026']?.status)).toBe('applied');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportBtn').click()]);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(backup.tracking['tomorrow-learning-2026'].status).toBe('applied');
+
+  await page.locator('#profileToggle').click();
+  await page.locator('#selfBirthYear').fill('1988');
+  await page.locator('#notice').evaluate((node) => { node.textContent = ''; });
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('저장하지 못했습니다');
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('가구 정보가 이 브라우저에 저장되었습니다');
+  await expect.poll(() => readStored().then((record) => record?.profile?.selfBirthYear)).toBe('1988');
+});
+
+test('프로필 저장 실패 뒤 원래 값으로 되돌려 submit하면 이전 값이 복원된다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    let failed = false;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (!failed && value?.profile?.selfBirthYear === '1990') {
+        failed = true;
+        this.transaction.abort();
+        return {};
+      }
+      return originalPut.call(this, value, key);
+    };
+  });
+  const readStored = () => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('jeonju-household-support-v1');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('household', 'readonly');
+      const request = tx.objectStore('household').get('current');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record;
+  });
+  await page.goto('/household/');
+  await page.locator('#profileToggle').click();
+  await page.locator('#selfBirthYear').fill('1988');
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('저장되었습니다');
+  await page.locator('#selfBirthYear').fill('1990');
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('저장하지 못했습니다');
+  await page.locator('#selfBirthYear').fill('1988');
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('저장되었습니다');
+  await expect(page.locator('#profileSummary')).toContainText('1988');
+  await expect.poll(() => readStored().then((record) => record?.profile?.selfBirthYear)).toBe('1988');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportBtn').click()]);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(backup.profile.selfBirthYear).toBe('1988');
+});
+
+test('IndexedDB가 없어도 프로필 되돌림은 메모리와 백업에 최종 폼 값을 반영한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: undefined });
+  });
+  await page.goto('/household/');
+  await page.locator('#profileToggle').click();
+  const submit = () => page.getByRole('button', { name: '이 기기에 저장' }).click();
+  const setYear = (value) => page.locator('#selfBirthYear').fill(value);
+  await setYear('1988');
+  await submit();
+  await expect(page.locator('#notice')).toContainText('저장소 접근 불가');
+  await setYear('1990');
+  await submit();
+  await expect(page.locator('#notice')).toContainText('저장소 접근 불가');
+  await setYear('1988');
+  await submit();
+  await expect(page.locator('#notice')).toContainText('저장소 접근 불가');
+  await expect(page.locator('#notice')).not.toContainText('저장되었습니다');
+  await expect(page.locator('#profileSummary')).toContainText('1988');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportBtn').click()]);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(backup.profile.selfBirthYear).toBe('1988');
+});
+
+test('백업 교체 저장이 실패하면 이전 화면과 실패한 로컬 변경을 보존한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalPut = IDBObjectStore.prototype.put;
+    let failedLocal = false;
+    let failedImport = false;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (!failedLocal && value?.profile?.selfBirthYear === '1990') {
+        failedLocal = true;
+        this.transaction.abort();
+        return {};
+      }
+      if (!failedImport && value?.profile?.selfBirthYear === '2000') {
+        failedImport = true;
+        this.transaction.abort();
+        return {};
+      }
+      return originalPut.call(this, value, key);
+    };
+  });
+  await page.goto('/household/');
+  const card = page.locator('[data-program-id="tomorrow-learning-2026"]');
+  await card.getByRole('combobox', { name: /신청 상태/ }).selectOption('preparing');
+  await expect.poll(() => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('jeonju-household-support-v1');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('household', 'readonly');
+      const request = tx.objectStore('household').get('current');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record?.tracking?.['tomorrow-learning-2026']?.status;
+  })).toBe('preparing');
+
+  await page.locator('#profileToggle').click();
+  await page.locator('#selfBirthYear').fill('1990');
+  await page.getByRole('button', { name: '이 기기에 저장' }).click();
+  await expect(page.locator('#notice')).toContainText('저장하지 못했습니다');
+
+  const imported = {
+    version: 1,
+    profile: { selfBirthYear: '2000' },
+    tracking: { 'tomorrow-learning-2026': { status: 'applied', note: '가져온 메모', checked: true, updatedAt: '2026-11-20T00:00:00Z' } },
+    hiddenIds: []
+  };
+  await page.locator('#notice').evaluate((node) => { node.textContent = ''; });
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('#importFile').setInputFiles({
+    name: 'household-import.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imported))
+  });
+  await expect(page.locator('#notice')).toContainText('저장하지 못했습니다');
+  await expect(page.locator('#selfBirthYear')).toHaveValue('1990');
+  await expect(card.locator('select')).toHaveValue('preparing');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportBtn').click()]);
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(backup.profile.selfBirthYear).toBe('1990');
+  expect(backup.tracking['tomorrow-learning-2026'].status).toBe('preparing');
+});
+
 test('모바일 390px 화면에서 가로 넘침 없이 목록 및 기존 프로필 이동', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date('2026-11-20T12:00:00+09:00') });
   await page.goto('/household/');
   await expect(page.getByRole('link', { name: 'Nicole' })).toHaveAttribute('href', '../nicole/');
   await expect(page.locator('.card')).toHaveCount(8);
@@ -190,6 +453,7 @@ test('복지카드에 머물면 확인 안 함 표시가 사라지고 확인 여
 });
 
 test('복지 카드를 숨기고 숨김 필터에서 복원한다', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-20T12:00:00+09:00') });
   await page.goto('/household/');
   await expect(page.locator('.card')).toHaveCount(8);
   const total = await page.locator('.card').count();

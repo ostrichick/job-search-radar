@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { assessLanguageFit, isLanguageHomograph, languageNamesIn, languageRegex, requiredLanguageNames } from '../../../public/shared/language-fit.js';
+import { assessLanguageFit, isLanguageHomograph, languageAlternativePattern, languageNamesIn, languageRegex, requiredLanguageNames } from '../../../public/shared/language-fit.js';
 export { assessLanguageFit };
 
 const ROLE_RULES = [
@@ -201,14 +201,35 @@ function requiresUsWorkAuthorization(value) {
   });
 }
 
+function clauseAround(value, index) {
+  const before = value.slice(0, index);
+  const start = Math.max(before.lastIndexOf('.'), before.lastIndexOf(';'), before.lastIndexOf('\n'),
+    before.lastIndexOf('!'), before.lastIndexOf('?')) + 1;
+  const end = value.slice(index).search(/[.!?;\n]/);
+  return value.slice(start, end === -1 ? value.length : index + end);
+}
+
+function orAlternativeIncludes(clause, name) {
+  for (const match of String(clause).matchAll(languageAlternativePattern())) {
+    const beforeNames = languageNamesIn(clause.slice(0, match.index));
+    const afterNames = languageNamesIn(clause.slice(match.index + match[0].length));
+    if (!beforeNames.length || !afterNames.length) continue;
+    const adjacent = [beforeNames.at(-1).name, afterNames[0].name];
+    if (adjacent.some((candidate) => candidate.toLowerCase() === String(name).toLowerCase())) return true;
+  }
+  return false;
+}
+
 // An exclusion requires a clear demand, rather than mere mentions of target markets,
 // translations in marketing copy, or a language marked optional/preferred.
-function explicitlyRequiresLanguage(description, re) {
+function explicitlyRequiresLanguage(description, re, name) {
   const body = safeText(description, 9000);
   for (const match of body.matchAll(new RegExp(re.source, 'gi'))) {
     const before = body.slice(Math.max(0, match.index - 85), match.index);
     const after = body.slice(match.index + match[0].length, match.index + match[0].length + 85);
-    if (/\b(?:or|oder)\s*$/i.test(before) || /^\s*(?:or|oder)\b/i.test(after)) continue;
+    if (/(?:\b(?:or|oder)|(?:또는|혹은)|\/|\|)\s*$/i.test(before)
+      || /^\s*(?:(?:or|oder)\b|(?:또는|혹은)(?=\s|$)|\/|\|)/i.test(after)) continue;
+    if (orAlternativeIncludes(clauseAround(body, match.index), name)) continue;
     if (/^\s*(?:(?:is|would\s+be)\s+)?(?:not\s+required|optional|preferred|a\s+plus|an\s+advantage|nice\s+to\s+have)\b/i.test(after)) continue;
     if (/\b(?:fluent|fluency\s+in|proficien(?:t|cy)\s+in|native(?:[- ]level)?|business[- ]level|must\s+speak|required:\s*|mandatory:\s*|excellent\s+(?:written\s+and\s+spoken\s+)?)\s*$/i.test(before)) return true;
     if (/^\s*(?:is\s+)?(?:required|mandatory|essential|fluen(?:t|cy)|proficien(?:t|cy)|native[- ]level|c1\b|c2\b|skills?\s+required|kenntnisse\s+(?:erforderlich|auf)|auf\s+(?:verhandlungssicherem|c1|c2)|verhandlungssicher)/i.test(after)) return true;
@@ -253,9 +274,9 @@ export function excludeOnlineJobReason({ source = '', market = 'online', title =
     const titleMention = re.test(heading);
     if (titleMention && (translationRole ||
         /\b(?:speaking|speaker|fluency|native|bilingual|language)\b/i.test(heading))) {
-      if (!/\b(?:or|oder|또는)\b/i.test(heading)) return 'unsupported_required_language';
+      if (!/(?:\b(?:or|oder)\b|또는|혹은|\/|\|)/i.test(heading)) return 'unsupported_required_language';
     }
-    if (explicitlyRequiresLanguage(description, re)) return 'unsupported_required_language';
+    if (explicitlyRequiresLanguage(description, re, name)) return 'unsupported_required_language';
   }
   if (homeCountry !== 'KR') return null;
   if (EUROPE_ONLY_REMOTE_RE.test(safeText(description, 9000))) return 'outside_supported_residence';

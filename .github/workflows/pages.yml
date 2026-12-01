@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - docs/jobs.json
+      - docs/tours.json
       - profiles/dubu/public/jobs.json
   # 2026-10-10~12-01 실측: "17 */6"의 4회 중 UTC 06시·18시 슬롯만 1~3시간 지연 실행되고
   # 00시·12시 슬롯은 거의 전달되지 않았다. 하루 1회면 충분하므로, 실제로 전달되는
@@ -50,12 +51,19 @@ jobs:
           SHARED_RESPONSE_DIR: ${{ runner.temp }}/shared-responses
       - run: node scripts/validate-feed.mjs public/jobs.json docs/jobs.json
       - name: Refresh tour feed
-        run: node scripts/collect-tours.mjs || echo "::warning::Tour collection failed; publishing the last good tour feed"
+        # A degraded refresh reuses the previous baseline but keeps it unchanged;
+        # a first-ever failure without any baseline stops the deployment instead
+        # of publishing an empty feed as though collection had succeeded.
+        run: node scripts/collect-tours.mjs --pages
       - name: Validate tour feed
         run: |
           if [ ! -f public/tours.json ]; then
-            echo "::warning::Tour feed missing; deploying without the tours tab data"
-            exit 0
+            echo "::error::Tour feed missing after a successful refresh; stopping deployment"
+            exit 1
+          fi
+          if [ ! -f docs/tours.json ]; then
+            echo "::error::Verified tour baseline missing after a successful refresh; stopping deployment"
+            exit 1
           fi
           node --input-type=module -e "import {readFileSync} from 'node:fs';const f=JSON.parse(readFileSync('public/tours.json','utf8'));if(!f.updatedAt||!Array.isArray(f.items)||!Array.isArray(f.sourceStatus))process.exit(1)"
       # Dubu profile. Its collector keeps the last good feed and exits non-zero
@@ -79,7 +87,8 @@ jobs:
           fi
           node scripts/format-feed-baseline.mjs public/jobs.json docs/jobs.json
           git add docs/jobs.json profiles/dubu/public/jobs.json
-          if git diff --cached --quiet -- docs/jobs.json profiles/dubu/public/jobs.json; then
+          if [ -f docs/tours.json ]; then git add docs/tours.json; fi
+          if git diff --cached --quiet -- docs/jobs.json docs/tours.json profiles/dubu/public/jobs.json; then
             echo "No feed baseline changes to persist."
             exit 0
           fi

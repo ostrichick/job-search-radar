@@ -27,7 +27,10 @@ let allPrograms = [];
 let programs = [];
 let storage = null;
 let saveSequence = Promise.resolve();
+let pendingWrites = [];
+let writeRevision = 0;
 let displayChecked = new Set();
+let profileBaseline = {};
 
 function syncDisplayChecked() {
   displayChecked = new Set(Object.entries(state.tracking)
@@ -64,11 +67,76 @@ function dbRead(db) {
   });
 }
 
-function dbWrite(db, value) {
+function mergeRecord(record, patch) {
+  const next = {
+    version: BACKUP_VERSION,
+    profile: { ...record.profile },
+    tracking: Object.fromEntries(Object.entries(record.tracking).map(([id, value]) => [id, { ...value }])),
+    hiddenIds: [...record.hiddenIds]
+  };
+  if (patch.profile) Object.assign(next.profile, patch.profile);
+  for (const [id, fields] of Object.entries(patch.tracking || {})) {
+    const previous = next.tracking[id] || { status: 'none', note: '', checked: false, updatedAt: '' };
+    const merged = { ...previous };
+    if (Object.hasOwn(fields, 'status')) merged.status = STATUS_VALUES.includes(fields.status) ? fields.status : 'none';
+    if (Object.hasOwn(fields, 'note')) merged.note = String(fields.note ?? '').slice(0, 1500);
+    if (Object.hasOwn(fields, 'checked')) merged.checked = Boolean(fields.checked);
+    merged.updatedAt = fields.updatedAt || new Date().toISOString();
+    next.tracking[id] = merged;
+  }
+  if (patch.hidden) {
+    const hidden = new Set(next.hiddenIds);
+    if (patch.hidden.hidden) hidden.add(patch.hidden.id);
+    else hidden.delete(patch.hidden.id);
+    next.hiddenIds = [...hidden];
+  }
+  return next;
+}
+
+function withoutOverlap(oldPatch, newPatch) {
+  if (!oldPatch || !newPatch) return oldPatch;
+  const remaining = {};
+  if (oldPatch.profile) {
+    const keys = Object.keys(oldPatch.profile).filter((key) => !(newPatch.profile && Object.hasOwn(newPatch.profile, key)));
+    if (keys.length) remaining.profile = Object.fromEntries(keys.map((key) => [key, oldPatch.profile[key]]));
+  }
+  if (oldPatch.tracking) {
+    const tracking = {};
+    for (const [id, fields] of Object.entries(oldPatch.tracking)) {
+      const newerFields = newPatch.tracking?.[id] || {};
+      const kept = Object.fromEntries(Object.entries(fields)
+        .filter(([key]) => key !== 'updatedAt' && !Object.hasOwn(newerFields, key)));
+      if (Object.keys(kept).length) tracking[id] = kept;
+    }
+    if (Object.keys(tracking).length) remaining.tracking = tracking;
+  }
+  if (oldPatch.hidden && !(newPatch.hidden?.id === oldPatch.hidden.id)) remaining.hidden = oldPatch.hidden;
+  return Object.keys(remaining).length ? remaining : null;
+}
+
+function dbPatch(db, patch) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    const store = tx.objectStore(DB_STORE);
+    let next = null;
+    const request = store.get('current');
+    request.onsuccess = () => {
+      try { next = mergeRecord(request.result ? cleanState(request.result) : blankState(), patch); }
+      catch (error) { tx.abort(); reject(error); return; }
+      store.put(next, 'current');
+    };
+    request.onerror = () => reject(request.error);
+    tx.oncomplete = () => resolve(next);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+function dbReplace(db, value) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(DB_STORE, 'readwrite');
     tx.objectStore(DB_STORE).put(value, 'current');
-    tx.oncomplete = resolve;
+    tx.oncomplete = () => resolve(value);
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
   });
@@ -100,11 +168,77 @@ function cleanState(input) {
   return result;
 }
 
-function saveState() {
-  const snapshot = structuredClone(state);
-  if (!storage) { notice('저장소 접근 불가: 이 화면의 변경은 새로고침하면 사라집니다. JSON 백업을 내려받으세요.'); return Promise.resolve(false); }
-  saveSequence = saveSequence.catch(() => {}).then(() => dbWrite(storage, snapshot));
-  return saveSequence.then(() => true, () => { notice('브라우저에 기록을 저장하지 못했습니다. JSON 백업으로 보관하세요.'); return false; });
+function applyLocalPatch(patch) {
+  state = mergeRecord(state, patch);
+}
+
+function reconcileState(persisted) {
+  if (!persisted) return;
+  let next = persisted;
+  for (const entry of pendingWrites) {
+    if (entry.patch) next = mergeRecord(next, entry.patch);
+  }
+  state = next;
+}
+
+function enqueueWrite(run, patch = null) {
+  if (!storage) {
+    notice('저장소 접근 불가: 이 화면의 변경은 새로고침하면 사라집니다. JSON 백업을 내려받으세요.');
+    return Promise.resolve(false);
+  }
+  const entry = { revision: ++writeRevision, patch };
+  pendingWrites.push(entry);
+  saveSequence = saveSequence.catch(() => {}).then(async () => {
+    try {
+      const persisted = await run();
+      // A successful patch supersedes only the same fields in older patches
+      // that failed. Non-overlapping failed edits (for example a note) remain
+      // pending locally so the JSON backup still contains them.
+      pendingWrites = pendingWrites.flatMap((item) => {
+        if (item.revision === entry.revision) return [];
+        if (item.revision > entry.revision) return [item];
+        const patch = entry.patch ? withoutOverlap(item.patch, entry.patch) : null;
+        return patch ? [{ ...item, patch }] : [];
+      });
+      reconcileState(persisted);
+      return true;
+    } catch {
+      notice('브라우저에 기록을 저장하지 못했습니다. JSON 백업으로 보관하세요.');
+      return false;
+    }
+  });
+  return saveSequence;
+}
+
+function savePatch(patch) {
+  return enqueueWrite(() => dbPatch(storage, patch), patch);
+}
+
+function replaceStoredState(value) {
+  if (!storage) return Promise.resolve(false);
+  const entry = { revision: ++writeRevision, patch: null };
+  pendingWrites.push(entry);
+  saveSequence = saveSequence.catch(() => {}).then(async () => {
+    try {
+      const persisted = await dbReplace(storage, value);
+      // The imported state becomes visible only after the replacement commits.
+      // Older failed edits are discarded; later edits keep their queue order.
+      pendingWrites = pendingWrites.filter((item) => item.revision > entry.revision);
+      let next = persisted;
+      for (const item of pendingWrites) if (item.patch) next = mergeRecord(next, item.patch);
+      state = next;
+      syncDisplayChecked();
+      fillForm();
+      renderStats();
+      renderPrograms();
+      return true;
+    } catch {
+      pendingWrites = pendingWrites.filter((item) => item.revision !== entry.revision);
+      notice('브라우저에 기록을 저장하지 못했습니다. JSON 백업으로 보관하세요.');
+      return false;
+    }
+  });
+  return saveSequence;
 }
 
 function updateSummary() {
@@ -128,10 +262,14 @@ function readProfileForm() {
 }
 
 function fillForm() {
+  const rendered = {};
   for (const key of PROFILE_KEYS) {
+    const value = state.profile[key] || '';
     const input = $('profileForm').elements.namedItem(key);
-    if (input) input.value = state.profile[key] || '';
+    if (input) input.value = value;
+    rendered[key] = value;
   }
+  profileBaseline = rendered;
   updateSummary();
 }
 
@@ -215,10 +353,9 @@ function renderCard(program) {
   hideButton.title = hidden ? '숨김 해제' : '숨기기';
   hideButton.setAttribute('aria-label', `${program.title} ${hidden ? '숨김 해제' : '숨기기'}`);
   hideButton.addEventListener('click', () => {
-    const next = new Set(state.hiddenIds);
-    hidden ? next.delete(program.id) : next.add(program.id);
-    state.hiddenIds = [...next];
-    void saveState();
+    const change = { hidden: { id: program.id, hidden: !hidden } };
+    applyLocalPatch(change);
+    void savePatch(change);
     renderStats();
     renderPrograms();
     tracking.focus({ preventScroll: true });
@@ -261,22 +398,15 @@ function renderCard(program) {
   }
   const markSeen = () => {
     if (state.tracking[program.id]?.checked) return;
-    const previous = state.tracking[program.id] || { status: 'none', note: '' };
-    state.tracking[program.id] = {
-      status: previous.status || 'none',
-      note: previous.note || '',
-      checked: true,
-      updatedAt: new Date().toISOString()
-    };
+    updateTracking(program.id, { checked: true });
     seenStatus.hidden = false;
     card.classList.remove('is-unreviewed');
     card.classList.add('is-seen');
-    void saveState();
   };
   status.value = record.status || 'none';
   status.addEventListener('change', () => {
     markSeen();
-    updateTracking(program.id, { status: status.value, note: state.tracking[program.id]?.note ?? '' });
+    updateTracking(program.id, { status: status.value });
   });
   statusLabel.append(status);
   const noteLabel = element('label', '', '내 메모 (이 브라우저에만 저장)');
@@ -288,7 +418,7 @@ function renderCard(program) {
   note.setAttribute('aria-label', `${program.title} 개인 메모`);
   note.addEventListener('change', () => {
     markSeen();
-    updateTracking(program.id, { status: state.tracking[program.id]?.status ?? 'none', note: note.value });
+    updateTracking(program.id, { note: note.value });
   });
   noteLabel.append(note);
   tracking.append(statusLabel, noteLabel);
@@ -312,15 +442,14 @@ function renderCard(program) {
   return card;
 }
 
-function updateTracking(id, value) {
-  const previous = state.tracking[id] || {};
-  state.tracking[id] = {
-    status: value.status,
-    note: value.note.slice(0, 1500),
-    checked: Boolean(value.checked ?? previous.checked),
-    updatedAt: new Date().toISOString()
-  };
-  void saveState();
+function updateTracking(id, fields) {
+  const patch = { updatedAt: new Date().toISOString() };
+  if (Object.hasOwn(fields, 'status')) patch.status = STATUS_VALUES.includes(fields.status) ? fields.status : 'none';
+  if (Object.hasOwn(fields, 'note')) patch.note = String(fields.note ?? '').slice(0, 1500);
+  if (Object.hasOwn(fields, 'checked')) patch.checked = Boolean(fields.checked);
+  const change = { tracking: { [id]: patch } };
+  applyLocalPatch(change);
+  void savePatch(change);
   renderStats();
 }
 
@@ -376,12 +505,18 @@ async function importBackup(event) {
   try {
     const incoming = cleanState(JSON.parse(await file.text()));
     if (!window.confirm('현재 가구 기록을 백업의 기록으로 교체합니다. 계속하시겠습니까?')) return;
-    state = incoming;
-    syncDisplayChecked();
-    fillForm();
-    renderStats();
-    renderPrograms();
-    const ok = await saveState();
+    if (!storage) {
+      // Memory-only restore: IndexedDB is unavailable, so apply the backup
+      // locally and keep the existing no-persistence warning.
+      state = incoming;
+      syncDisplayChecked();
+      fillForm();
+      renderStats();
+      renderPrograms();
+      notice('저장소 접근 불가: 이 화면의 변경은 새로고침하면 사라집니다. JSON 백업을 내려받으세요.');
+      return;
+    }
+    const ok = await replaceStoredState(incoming);
     if (ok) notice('백업을 이 브라우저에 가져왔습니다.');
   } catch (error) { notice(`백업을 가져오지 못했습니다: ${error.message}`); }
 }
@@ -418,11 +553,34 @@ async function init() {
     event.preventDefault();
     const profile = readProfileForm();
     if (!profile) { notice('출생연도를 확인해 주세요.'); return; }
-    state.profile = profile;
+    if (!storage) {
+      // Memory-only mode has no persisted baseline to compare against. Apply
+      // the whole rendered form (including explicit reversions) locally and
+      // never report a successful save.
+      applyLocalPatch({ profile });
+      profileBaseline = { ...profile };
+      updateSummary();
+      renderPrograms();
+      notice('저장소 접근 불가: 이 화면의 변경은 새로고침하면 사라집니다. JSON 백업을 내려받으세요.');
+      return;
+    }
+    const changed = {};
+    for (const key of PROFILE_KEYS) if ((profileBaseline[key] || '') !== profile[key]) changed[key] = profile[key];
+    // An explicit submit also retries or reverts profile keys whose earlier
+    // write failed, even when the form is back at the saved baseline.
+    for (const entry of pendingWrites) {
+      for (const key of Object.keys(entry.patch?.profile || {})) changed[key] = profile[key];
+    }
+    applyLocalPatch({ profile: changed });
     updateSummary();
     renderPrograms();
-    const ok = await saveState();
-    if (ok) notice('가구 정보가 이 브라우저에 저장되었습니다. 공식 수급 자격 심사는 별도로 필요합니다.');
+    const ok = Object.keys(changed).length ? await savePatch({ profile: changed }) : true;
+    if (ok) {
+      // Advance the form baseline only after the write succeeds, so a failed
+      // submit is retried instead of reporting a false success.
+      profileBaseline = { ...profile };
+      notice('가구 정보가 이 브라우저에 저장되었습니다. 공식 수급 자격 심사는 별도로 필요합니다.');
+    }
   });
   for (const id of ['query', 'category', 'tracking']) $(id).addEventListener('input', renderPrograms);
   $('exportBtn').addEventListener('click', exportBackup);

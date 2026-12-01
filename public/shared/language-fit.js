@@ -40,6 +40,57 @@ function buildRegistry() {
 }
 
 const esc = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const LANGUAGE_ALTERNATIVE_SOURCE = '\\s+(?:or|either|oder)\\s+|(?:또는|혹은)|\\s*\\/\\s*|\\|';
+export function languageAlternativePattern() { return new RegExp(LANGUAGE_ALTERNATIVE_SOURCE, 'gi'); }
+const LEVEL_REQUIREMENTS = [
+  ['native', /\bnative(?:[- ]level)?\b|원어민/i],
+  ['c2', /\bc2\b/i],
+  ['c1', /\bc1\b/i]
+];
+
+function requiredLevel(option, index, name) {
+  const before = option.slice(Math.max(0, index - 30), index).split(/[,;/|]|\band\b|\bor\b/i).pop();
+  const tail = option.slice(index + name.length, index + name.length + 45);
+  let after = tail.split(/[,;/|]|\band\b|\bor\b/i)[0];
+  // "English, C2 required": the CEFR level belongs to English only when the
+  // comma is followed by no other language. "English, Japanese C2 required"
+  // keeps C2 attached to Japanese.
+  const commaLevel = /^\s*,\s*([^,;/|]{0,40})/i.exec(tail);
+  if (commaLevel && !/[\p{L}\p{N}]/u.test(after) && !languageNamesIn(commaLevel[1]).length) {
+    after = commaLevel[1];
+  }
+  const around = `${before} ${after}`;
+  for (const [level, pattern] of LEVEL_REQUIREMENTS) if (pattern.test(around)) return level;
+  return null;
+}
+
+function meetsRequiredLevel(known, required) {
+  if (!required) return true;
+  // Known language grades are not CEFR evidence. Without an explicit CEFR
+  // result, do not promote advanced/fluent to a C1/C2 match.
+  if (required === 'c1' || required === 'c2') return false;
+  if (known === 'native') return true;
+  if (required === 'native') return false;
+  return true;
+}
+
+function requirementParts(clause) {
+  const segments = String(clause).split(',');
+  if (segments.length === 1) return [clause];
+  const parts = [];
+  let current = segments[0];
+  for (let i = 1; i < segments.length; i++) {
+    const rest = segments.slice(i).join(',');
+    if (/(?:또는|혹은|\b(?:or|either)\b)/i.test(current) && REQUIREMENT_CUE.test(rest)) {
+      parts.push(current);
+      current = segments[i];
+    } else {
+      current += `,${segments[i]}`;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
 
 export function languageRegex(name) {
   const reg = buildRegistry();
@@ -84,17 +135,18 @@ function requiredGroups(text, origin) {
   let preferenceSection = false;
   for (const clause of clauses) {
     const preference = PREFERENCE_CUE.test(clause);
-    const requiredHeading = !preference && /\b(?:required|requirements|mandatory|must|needed?|language\s+skills?)\b/i.test(clause);
+    const requiredHeading = !preference && (/\b(?:required|requirements|mandatory|must|needed?|language\s+skills?)\b/i.test(clause)
+      || /필수|요구|능통|원어민/i.test(clause));
     const commaParts = clause.split(',');
     const mixedPreference = preference && commaParts.some((part, index) => index > 0 &&
       PREFERENCE_CUE.test(part) && REQUIREMENT_CUE.test(commaParts[index - 1]));
     if (requiredHeading) preferenceSection = false;
     if (preference) preferenceSection = true;
     if (preferenceSection && !requiredHeading && !mixedPreference) continue;
-    const parts = mixedPreference ? commaParts : [clause];
+    const parts = mixedPreference ? commaParts : requirementParts(clause);
     for (const part of parts) {
       if (PREFERENCE_CUE.test(part)) continue;
-      const options = part.split(/\s+(?:or|either)\s+|\s*\/\s*|\|/i);
+      const options = part.split(new RegExp(LANGUAGE_ALTERNATIVE_SOURCE, 'i'));
       const names = [];
       let languageOptionCount = 0;
       let required = false;
@@ -104,7 +156,8 @@ function requiredGroups(text, origin) {
         required = required || REQUIREMENT_CUE.test(option) || /^(?:required|must|need)\s*:/i.test(option.trim());
         strong = strong || /\b(?:native|fluent|advanced|bilingual|c1|c2|translat(?:ion|or|ing)|linguist|interpreter|language\s+(?:specialist|trainer|expert)|proficien(?:t|cy))\b|능통|원어민|고급/i.test(option);
         const optionNames = languageNamesIn(option)
-          .filter((n) => !isLanguageHomograph(n.name, option, n.index));
+          .filter((n) => !isLanguageHomograph(n.name, option, n.index))
+          .map((n) => ({ ...n, level: requiredLevel(option, n.index, n.name) }));
         if (optionNames.length) languageOptionCount++;
         for (const n of optionNames) {
           if (!names.some((x) => x.code === n.code)) names.push(n);
@@ -140,27 +193,32 @@ export function assessLanguageFit({ title = '', description = '', category = '',
     return { languageFitStatus: 'unknown', languageFitReason: '공고에서 요구 언어를 확정할 근거가 부족합니다.' };
   }
   const supported = (code) => ['native', 'fluent', 'advanced', 'intermediate'].includes(knownLanguages?.[code]);
+  const satisfies = (name) => supported(name.code) && meetsRequiredLevel(knownLanguages?.[name.code], name.level);
   const mismatch = [];
   const unknown = [];
   const satisfied = [];
   for (const group of relevant) {
     const strong = group.strong || (languageRole && group.origin === 'title');
     if (group.alternative) {
-      if (group.names.some((n) => supported(n.code))) {
-        group.names.forEach((n) => (supported(n.code) ? satisfied : unknown).push(n.name));
+      if (group.names.some(satisfies)) {
+        group.names.forEach((n) => (satisfies(n) ? satisfied : unknown).push(n.name));
         continue;
       }
-      const hasUnverified = group.names.some((n) => knownLanguages?.[n.code] === 'unverified');
-      const hasKnown = group.names.some((n) => Object.hasOwn(knownLanguages || {}, n.code));
-      if (hasUnverified || (!strong && hasKnown)) {
-        group.names.forEach((n) => unknown.push(n.name));
+      // An OR requirement is disproved only when every alternative is
+      // definitely unavailable. A known-but-unproven level (for example
+      // advanced English for a C2 requirement) cannot justify excluding the
+      // candidate just because the other alternative is absent.
+      const definitelyUnsupported = (n) => !Object.hasOwn(knownLanguages || {}, n.code)
+        || (strong && knownLanguages[n.code] === 'beginner');
+      if (group.names.every(definitelyUnsupported)) {
+        group.names.forEach((n) => mismatch.push(n.name));
         continue;
       }
-      group.names.forEach((n) => mismatch.push(n.name));
+      group.names.forEach((n) => unknown.push(n.name));
       continue;
     }
     for (const name of group.names) {
-      if (supported(name.code)) satisfied.push(name.name);
+      if (satisfies(name)) satisfied.push(name.name);
       else if (!knownLanguages || !(name.code in knownLanguages) || (strong && knownLanguages[name.code] === 'beginner')) mismatch.push(name.name);
       else unknown.push(name.name);
     }

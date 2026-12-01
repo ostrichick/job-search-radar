@@ -28,4 +28,4 @@ jobs:
         run: node profiles/dubu/scripts/check-feed-health.mjs "https://ostrichick.github.io/job-search-radar/feeds/dubu.json"
       - name: Explain failed health check
         if: failure()
-        run: echo 'Published feed is unavailable, malformed or older than 24 hours. Inspect the collection workflow; keep the last good feed while repairing collection.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Published feed is unavailable, malformed or older than 30 hours. Inspect the collection workflow; keep the last good feed while repairing collection.' >> "$GITHUB_STEP_SUMMARY"

@@ -419,7 +419,7 @@ test('오래된 정적 피드가 200으로 응답해도 예약 갱신 지연을 
   await page.goto('/munseong/');
   await expect(page.locator('.job-card')).toHaveCount(3);
   await expect(page.locator('#loadErrorBanner')).toBeVisible();
-  await expect(page.locator('#loadErrorText')).toContainText('24시간 이상');
+  await expect(page.locator('#loadErrorText')).toContainText('30시간 이상');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

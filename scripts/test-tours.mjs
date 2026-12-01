@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { collectTours, normalizeCurated, parseTourDetail, tourPriceStatus } from './collect-tours.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { collectTours, isUsableTourFeed, loadTourBaseline, normalizeCurated, parseTourDetail, tourPriceStatus } from './collect-tours.mjs';
 
 const curated = JSON.parse(readFileSync(new URL('../config/curated-tours.json', import.meta.url), 'utf8'));
 const entries = curated.items.map(normalizeCurated);
@@ -61,4 +64,93 @@ assert.equal(partial.items.filter((item) => item.id === 'jbct-existing').length,
 assert.equal(partial.items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-21',
   'newly confirmed source record wins over an outage fallback duplicate');
 
-console.log('tour pricing, curated IDs, and verification-date tests passed');
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'tour-baseline-'));
+try {
+  const output = path.join(tempRoot, 'public-tours.json');
+  const baseline = path.join(tempRoot, 'docs-tours.json');
+  const failedCollector = async (statuses) => {
+    statuses.push({ source: '전북문화포털', status: 'failed', count: 0, message: 'Fixture network outage' });
+    return [];
+  };
+  const okCollector = (items = []) => async (statuses) => {
+    statuses.push({ source: '전북문화포털', status: 'ok', count: items.length, message: 'Fixture success' });
+    return items;
+  };
+  const partialCollector = (items) => async (statuses) => {
+    statuses.push({ source: '전북문화포털', status: 'partial', count: items.length, message: 'Fixture partial' });
+    return items;
+  };
+
+  await assert.rejects(collectTours({ previousFeed: null, output, baseline, persist: true, autoCollector: failedCollector }),
+    /이전 정상 투어 기준선이 없고/);
+  assert.equal(existsSync(output), false, 'a first-run failure must not publish an empty tour feed');
+  assert.equal(existsSync(baseline), false);
+
+  await assert.rejects(collectTours({ previousFeed: { items: 'not-an-array' }, output, baseline, persist: true, autoCollector: failedCollector }),
+    /이전 정상 투어 기준선이 없고/);
+
+  // Local refresh (no baseline opt-in) keeps the original public-output-only
+  // contract, including a first-run failure that writes curated data.
+  await collectTours({ previousFeed: null, output, persist: true, autoCollector: failedCollector });
+  assert.equal(existsSync(output), true, 'local refresh still writes public/tours.json');
+  assert.equal(existsSync(baseline), false, 'local refresh must not create docs/tours.json');
+
+  const storedBaseline = {
+    updatedAt: '2026-11-20T00:00:00Z', checkedAt: '2026-11-20',
+    items: prior.items,
+    sourceStatus: [{ source: '전북문화포털', status: 'ok', count: 1, message: 'Fixture baseline' }]
+  };
+  await writeFile(baseline, JSON.stringify(storedBaseline), 'utf8');
+  await writeFile(output, JSON.stringify(storedBaseline), 'utf8');
+  assert.equal(isUsableTourFeed(storedBaseline), true);
+  assert.equal(isUsableTourFeed({ items: storedBaseline.items }), false, 'items alone is not a verified baseline');
+  assert.equal(isUsableTourFeed({ ...storedBaseline, sourceStatus: [] }), false, 'an empty sourceStatus is not verified');
+  assert.equal(isUsableTourFeed({ ...storedBaseline, sourceStatus: [{ source: '전북문화포털', status: 'partial' }] }), false,
+    'a degraded sourceStatus is not a baseline');
+  assert.equal(isUsableTourFeed({ ...storedBaseline, items: [] }), true, 'a verified zero-result baseline is usable');
+  assert.equal((await loadTourBaseline({ baseline })).updatedAt, storedBaseline.updatedAt,
+    'CI reads the persistent baseline from disk');
+  assert.equal(await loadTourBaseline({ baseline: path.join(tempRoot, 'missing-baseline.json') }), null,
+    'a missing docs baseline is not replaced by public output');
+
+  await writeFile(baseline, JSON.stringify({ ...storedBaseline, sourceStatus: [{ source: '전북문화포털', status: 'partial' }] }), 'utf8');
+  assert.equal(await loadTourBaseline({ baseline }), null, 'a degraded docs baseline is rejected even when public output is valid');
+  await writeFile(baseline, JSON.stringify({ ...storedBaseline, items: [] }), 'utf8');
+  assert.equal((await loadTourBaseline({ baseline })).items.length, 0, 'a healthy zero-result docs baseline is accepted');
+  await writeFile(baseline, JSON.stringify(storedBaseline), 'utf8');
+
+  const failed = await collectTours({ previousFeed: await loadTourBaseline({ baseline }), output, baseline, persist: true, autoCollector: failedCollector });
+  assert.equal(failed.items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-17');
+  assert.deepEqual(JSON.parse(await readFile(baseline, 'utf8')), storedBaseline,
+    'a failed refresh must not replace the persistent baseline');
+  assert.equal(JSON.parse(await readFile(output, 'utf8')).items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-17');
+
+  const partialItem = { ...prior.items[0], checkedAt: '2026-11-21', lastCheckedAt: '2026-11-21' };
+  const partialFeed = await collectTours({ previousFeed: storedBaseline, output, baseline, persist: true, autoCollector: partialCollector([partialItem]) });
+  assert.equal(partialFeed.items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-21');
+  assert.deepEqual(JSON.parse(await readFile(baseline, 'utf8')), storedBaseline,
+    'a partial refresh must keep the last verified baseline');
+
+  const freshItem = { ...prior.items[0], checkedAt: '2026-11-22', lastCheckedAt: '2026-11-22' };
+  await collectTours({ previousFeed: storedBaseline, output, baseline, persist: true, autoCollector: okCollector([freshItem]) });
+  assert.equal(JSON.parse(await readFile(baseline, 'utf8')).items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-22',
+    'a verified refresh replaces the baseline');
+  assert.equal(JSON.parse(await readFile(output, 'utf8')).items.find((item) => item.id === 'jbct-existing').lastCheckedAt, '2026-11-22');
+
+  await collectTours({ previousFeed: storedBaseline, output, baseline, persist: true, autoCollector: okCollector([]) });
+  assert.equal(JSON.parse(await readFile(baseline, 'utf8')).items.some((item) => item.id === 'jbct-existing'), false,
+    'a verified empty result is still a valid baseline');
+  assert.equal(JSON.parse(await readFile(output, 'utf8')).items.some((item) => item.id === 'jbct-existing'), false);
+
+  await writeFile(baseline, '{not valid json', 'utf8');
+  assert.equal(await loadTourBaseline({ baseline }), null, 'corrupt baseline JSON is rejected');
+  await assert.rejects(collectTours({ previousFeed: await loadTourBaseline({ baseline }), output, baseline, persist: true, autoCollector: failedCollector }),
+    /이전 정상 투어 기준선이 없고/);
+  await collectTours({ previousFeed: null, output, baseline, persist: true, autoCollector: okCollector([]) });
+  assert.equal(JSON.parse(await readFile(baseline, 'utf8')).items.some((item) => item.id === 'jbct-existing'), false,
+    'a malformed baseline is replaced only by a verified refresh');
+} finally {
+  await rm(tempRoot, { recursive: true, force: true });
+}
+
+console.log('tour pricing, curated IDs, baseline, and verification-date tests passed');

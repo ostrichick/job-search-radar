@@ -3,6 +3,8 @@ import { feedHealth, maximumFeedAgeMs } from '../public/munseong/feed-health.js'
 import { sourceHealthWarnings, summaryText, validatePublishedFeed, workflowCommandText } from '../scripts/check-feed-health.mjs';
 const now=Date.parse('2026-10-19T12:00:00Z');
 const recent=new Date(now-maximumFeedAgeMs).toISOString();
+assert.equal(maximumFeedAgeMs,30*60*60*1000);
+assert.equal(feedHealth(new Date(now-(24*60+10)*60*1000).toISOString(),now).ok,true);
 assert.equal(feedHealth(recent,now).ok,true);
 assert.equal(feedHealth(new Date(now-maximumFeedAgeMs-1).toISOString(),now).ok,false);
 assert.equal(feedHealth('',now).ok,false);

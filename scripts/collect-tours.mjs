@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const portalUrl = 'https://www.jbct.or.kr/portal';
 const curatedPath = path.join(root, 'config', 'curated-tours.json');
 const outputPath = path.join(root, 'public', 'tours.json');
+const baselinePath = path.join(root, 'docs', 'tours.json');
 const userAgent = 'DigitalNomadTours/1.0 (+https://github.com/ostrichick/job-search-radar)';
 
 const decodeEntities = (value = '') => value
@@ -174,6 +175,18 @@ async function readJson(file, fallback = null) {
   try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return fallback; }
 }
 
+export function isUsableTourFeed(value) {
+  return Boolean(value) && typeof value.updatedAt === 'string' && Number.isFinite(Date.parse(value.updatedAt))
+    && Array.isArray(value.items) && Array.isArray(value.sourceStatus)
+    && value.sourceStatus.length > 0
+    && value.sourceStatus.every((source) => source?.status === 'ok');
+}
+
+export async function loadTourBaseline({ baseline = baselinePath } = {}) {
+  const storedBaseline = await readJson(baseline, null);
+  return isUsableTourFeed(storedBaseline) ? storedBaseline : null;
+}
+
 export function normalizeCurated(item) {
   const priceStatus = tourPriceStatus(item);
   const lastCheckedAt = item.lastCheckedAt || item.checkedAt || null;
@@ -256,13 +269,19 @@ async function collectAutoItems(sourceStatus) {
   return items;
 }
 
-export async function collectTours({ previousFeed = null, output = outputPath, persist = true, autoCollector = collectAutoItems } = {}) {
+export async function collectTours({ previousFeed = null, output = outputPath, baseline = null, persist = true,
+  autoCollector = collectAutoItems } = {}) {
   const sourceStatus = [];
   const curated = await readJson(curatedPath, { items: [] });
   const curatedItems = (curated.items || []).map(normalizeCurated);
   const autoItems = await autoCollector(sourceStatus);
-  const previousItems = previousFeed?.items || [];
+  const previousItems = Array.isArray(previousFeed?.items) ? previousFeed.items : [];
+  const hasPreviousBaseline = Array.isArray(previousFeed?.items);
   const sourceUnavailable = sourceStatus.some((source) => ['failed', 'partial'].includes(source.status));
+  const enforceBaseline = Boolean(baseline);
+  if (enforceBaseline && !hasPreviousBaseline && sourceUnavailable) {
+    throw new Error('이전 정상 투어 기준선이 없고 첫 수집이 실패했습니다. 불완전한 투어 피드를 발행하지 않습니다.');
+  }
   const fallbackAuto = sourceUnavailable ? previousItems.filter((item) => item.source !== 'curated').map((item) => ({
     ...item,
     priceStatus: tourPriceStatus(item),
@@ -286,6 +305,7 @@ export async function collectTours({ previousFeed = null, output = outputPath, p
     return left.localeCompare(right) || String(a.title).localeCompare(String(b.title), 'ko');
   });
 
+  const verified = sourceStatus.length > 0 && sourceStatus.every((source) => source.status === 'ok');
   const feed = {
     updatedAt: new Date().toISOString(),
     checkedAt: todayIso(),
@@ -303,12 +323,23 @@ export async function collectTours({ previousFeed = null, output = outputPath, p
   if (persist) {
     await fs.mkdir(path.dirname(output), { recursive: true });
     await atomicWriteJson(output, feed);
+    // The persistent CI baseline is replaced only by a fully successful
+    // refresh (including a genuine zero-result run). A degraded run may still
+    // publish its last-good fallback output, but it must not erase that baseline.
+    // Local refreshes omit `baseline` and keep writing public/tours.json only.
+    if (enforceBaseline && verified) await atomicWriteJson(baseline, feed);
   }
   return feed;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const previous = await readJson(outputPath, null);
-  const feed = await collectTours({ previousFeed: previous });
-  console.log(`Tour feed: ${feed.items.length} items (${feed.sourceStatus.map((source) => `${source.source}:${source.status}`).join(', ')})`);
+  const pagesMode = process.argv.slice(2).some((arg) => arg === '--pages' || arg === '--baseline');
+  const previous = pagesMode ? await loadTourBaseline() : await readJson(outputPath, null);
+  try {
+    const feed = await collectTours({ previousFeed: previous, ...(pagesMode ? { baseline: baselinePath } : {}) });
+    console.log(`Tour feed: ${feed.items.length} items (${feed.sourceStatus.map((source) => `${source.source}:${source.status}`).join(', ')})`);
+  } catch (error) {
+    console.error(`Tour feed not published: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

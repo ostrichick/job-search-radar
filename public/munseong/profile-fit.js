@@ -1,4 +1,4 @@
-import { assessLanguageFit, languageNamesIn } from '../shared/language-fit.js';
+import { assessLanguageFit, languageAlternativePattern, languageNamesIn } from '../shared/language-fit.js';
 const JEONBUK_CITIES = new Set([
   '전주', '완주', '군산', '익산', '정읍', '남원', '김제', '진안', '무주', '장수', '임실', '순창', '고창', '부안'
 ]);
@@ -47,6 +47,19 @@ function requiresUsWorkAuthorization(value) {
   });
 }
 const SPANISH_HIGH = /(?:native|fluent|advanced|business|professional).{0,25}spanish|spanish.{0,25}(?:native|fluent|advanced|business|required)/i;
+function languageAlternativeClause(clause) {
+  for (const match of String(clause).matchAll(languageAlternativePattern())) {
+    const before = clause.slice(0, match.index);
+    const after = clause.slice(match.index + match[0].length);
+    if (languageNamesIn(before).length && languageNamesIn(after).length) return true;
+  }
+  return false;
+}
+function requiredLanguageLevel(value, pattern, allowAlternative) {
+  return clauses(value).some((part) => pattern.test(part)
+    && !PREFERRED_LABELS.test(part) && !NON_REQUIREMENT_CONTEXT.test(part)
+    && !(allowAlternative && languageAlternativeClause(part)));
+}
 const ENGLISH_HIGH = /english.{0,25}(?:c1|c2|fluent|native|business|professional)|(?:c1|c2).{0,25}english/i;
 const TEACHING = /korean\s+(?:language\s+)?(?:teacher|instructor|tutor|teaching)|한국어\s*(?:강사|교원|선생님|튜터|교육)|세종학당|korean language (?:education|teaching)/i;
 const EDTECH = /edtech|curriculum|instructional|learning (?:content|experience)|교육\s*콘텐츠|커리큘럼|에듀테크|lxd/i;
@@ -159,7 +172,7 @@ export function evaluateProfileFit(job, { isNicole = false, age = null, now = Da
   }
 
   if (isNicole) {
-    if (requiredIn(combined, KOREAN_HIGH)) fail('한국어 중급 이상 필수');
+    if (requiredLanguageLevel(combined, KOREAN_HIGH, languageFit.languageFitStatus !== 'mismatch')) fail('한국어 중급 이상 필수');
     else if (/korean|한국어/i.test(combined)) check('한국어 요구 수준 확인');
     if (/(?:sales|account|business development)\s+manager/i.test(title)) check('세일즈·매니저 직무');
     if (requiredIn(combined, SPANISH)) pass('스페인어 원어민');
@@ -173,7 +186,7 @@ export function evaluateProfileFit(job, { isNicole = false, age = null, now = Da
       pass('한국 거주자 지원 가능');
     }
   } else {
-    if (requiredIn(combined, SPANISH_HIGH)) fail('스페인어 고급 이상 필수');
+    if (requiredLanguageLevel(combined, SPANISH_HIGH, languageFit.languageFitStatus !== 'mismatch')) fail('스페인어 고급 이상 필수');
     if (requiredIn(combined, ENGLISH_HIGH)) check('영어 C1/C2 요구 확인');
     if (/korean|한국어/i.test(combined)) pass('한국어 원어민');
   }
