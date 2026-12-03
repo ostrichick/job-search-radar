@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-11-28T10:00:00+09:00",
-  "notice": "2026-11-28 확인: 셀리맥스 마감 11/30 유지, 한국어 강사·AI 평가·튜터 링크 정상. 쿠팡 CS·세종학당 파견은 마감 상태 유지. 접근 차단(Workana·ProZ·Fiverr) 항목은 기존 확인일 유지.",
+  "notice": "2026-12-04 확인: 셀리맥스 공고 12-01 재등록·마감 12-18(금). 쿠팡 CS는 공고에 명시적 마감 확인. KLP 한국어교원 구인정보 신규 게시 다수(12-03 기준). Outlier·Welo·Mercor·Alignerr·GoTranscript·italki·Preply·크몽 링크 정상, Workana·Upwork는 자동 접근 403으로 브라우저 확인 필요. 접근 실패: ProZ·Fiverr·숨고(403), ALIO(응답 없음) — 기존 확인일 유지, 종료 근거 아님. 개인 진행 상태·메모는 변경 없음.",
   "items": [
     {
       "id": "coupang-cs-2026-11",
@@ -16,7 +16,7 @@
       "eligibility": "주 5일 09:00~18:00 · 최초 3개월 계약 · 장비 지급",
       "caveat": "전주에서 서울 2주 체류비가 한 달 소득의 10%를 넘으면 보류",
       "nextAction": "마감됨 · 동일 유형 후속 공고 확인",
-      "statusNote": "공고 접수마감 확인(2026-11-19 19:00)",
+      "statusNote": "공고 접수마감 확인(2026-11-19 19:00) · 2026-12-03 당근 공고에 '이 공고는 마감되었어요' 명시 확인",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-27",
       "links": [
@@ -45,7 +45,7 @@
       "eligibility": "한국어 원어민 · 영어 지침 이해 · 프로젝트별 배정",
       "caveat": "온보딩·비핵심 작업은 저단가. 기존 계정이 있으면 재활성부터.",
       "nextAction": "기존 계정 재활성 또는 신규 지원",
-      "statusNote": "채용 피드에도 등록된 플랫폼 · 실제 배정 확인 필요",
+      "statusNote": "2026-12-03 공식 ko-kr 페이지 게시 확인(최대 $31/h) · 채용 피드에도 등록된 플랫폼, 실제 배정 확인 필요",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-28",
       "links": [
@@ -78,7 +78,7 @@
       "eligibility": "영어·한국어 광고 검토 · 프리랜서 · VPN 금지",
       "caveat": "온보딩·품질 테스트 통과 후 배정. 4주 유급 배정 0이면 축소.",
       "nextAction": "지원 후 온보딩 일정 확인",
-      "statusNote": "대화 시점 모집 중 · 지원 전 원문 재확인",
+      "statusNote": "2026-12-03 Lever 공고 모집 중 확인 · 한국 거주·영어 지침·VPN 금지·품질 테스트 선행",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-28",
       "links": [
@@ -107,7 +107,7 @@
       "eligibility": "한국어 번역·요약·문법 평가 · 독립계약",
       "caveat": "프로젝트 종료 후 재배정이 없으면 중단.",
       "nextAction": "프로필 등록 후 한국어 프로젝트 지원",
-      "statusNote": "대화 시점 모집 중 · 지원 전 원문 재확인",
+      "statusNote": "2026-12-03 공고 모집 중 확인($40/h) · 원문은 영어 professional fluency·번역/주석 경력 요구, 충족 여부 확인 필요",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-28",
       "links": [
@@ -136,7 +136,7 @@
       "eligibility": "한국어 음성 대화 평가 · 조용한 공간·마이크",
       "caveat": "무급 사전 자격평가 후 유급. 통과 전 수입 없음.",
       "nextAction": "사전 평가 가능 여부 확인",
-      "statusNote": "대화 시점 모집 중 · 지원 전 원문 재확인",
+      "statusNote": "2026-12-03 공고 모집 중 확인 · 무급 자격평가 선행, 통과 전 수입 없음(기존 caveat 유지)",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-28",
       "links": [
@@ -260,7 +260,7 @@
       "eligibility": "전문가 등록·심사 · 첨삭 상품",
       "caveat": "점수 예측이 아님을 고지. 단품 수요는 아직 미검증.",
       "nextAction": "전문가 등록 후 첨삭 상품 1개 게시",
-      "statusNote": "상시 플랫폼 · 수요 확인 필요",
+      "statusNote": "상시 플랫폼 · 수요 확인 필요 2026-12-04 확인: 크몽 접속 정상, 숨고는 자동 접근 차단(403).",
       "linkStatus": "ok",
       "verifiedAt": "2026-11-28",
       "links": [
@@ -286,16 +286,16 @@
       "priority": "active",
       "title": "셀리맥스 · 남미 인플루언서 마케팅",
       "org": "셀리맥스",
-      "deadlineAt": "2026-11-30T23:59:59+09:00",
+      "deadlineAt": "2026-12-18T23:59:59+09:00",
       "payNote": "급여 면접 후 결정",
       "firstIncome": "채용 후",
       "location": "서울 강남 · 정규직 · 주 5일",
       "eligibility": "한국어·스페인어·포르투갈어 요건 · K뷰티 남미 마케팅",
       "caveat": "한국어 요건이 높을 수 있으므로 원문의 한국어 수준을 먼저 확인.",
       "nextAction": "한국어 요건 확인 후 지원 여부 결정",
-      "statusNote": "JOBPLOY 원문 마감 2026-11-30(월) 확인 · 스페인어 요건",
+      "statusNote": "JOBPLOY 재등록 2026-12-01 · 마감 2026-12-18(금) 확인 · 한국어·스페인어·포르투갈어 요건",
       "linkStatus": "ok",
-      "verifiedAt": "2026-11-28",
+      "verifiedAt": "2026-12-04",
       "links": [
         {
           "label": "공고 열기",
@@ -322,8 +322,8 @@
       "eligibility": "스페인어 UI · SNS 관리·번역·마케팅",
       "caveat": "수수료 단계별 적용. 8주 유료 고객 0이면 제안 방식 변경.",
       "nextAction": "프로필·원페이지 등록 후 제안 5건",
-      "statusNote": "상시 플랫폼 · 실제 수요 확인 필요",
-      "linkStatus": "ok",
+      "statusNote": "상시 플랫폼 · 실제 수요 확인 필요 2026-12-04 자동 접근이 차단(HTTP 403)되어 브라우저에서 직접 확인이 필요합니다.",
+      "linkStatus": "check",
       "verifiedAt": "2026-11-23",
       "links": [
         {
@@ -355,8 +355,8 @@
       "eligibility": "스페인어-영어 번역 · 프로필·샘플",
       "caveat": "의료·법률은 인증 요구. 무급 샘플만 늘면 중단.",
       "nextAction": "프로필 등록 후 샘플 2개",
-      "statusNote": "상시 플랫폼 · 수요 확인 필요",
-      "linkStatus": "ok",
+      "statusNote": "상시 플랫폼 · 수요 확인 필요 2026-12-04 자동 접근이 차단(HTTP 403)되어 브라우저에서 직접 확인이 필요합니다.",
+      "linkStatus": "check",
       "verifiedAt": "2026-11-20",
       "links": [
         {

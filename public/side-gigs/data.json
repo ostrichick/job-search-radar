@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-11-28T10:00:00+09:00",
-  "disclaimer": "보수·지급·이용 자격은 플랫폼 공지와 프로젝트별 공고에 따라 달라집니다. '확인 필요' 항목은 가입·신청 전 공식 페이지에서 다시 확인하세요.",
+  "disclaimer": "보수·지급·이용 자격은 플랫폼 공지와 프로젝트별 공고에 따라 달라집니다. '확인 필요' 항목은 가입·신청 전 공식 페이지에서 다시 확인하세요. 확인 시점(checkedAt)은 공식 페이지 접속·운영 여부를 확인한 날짜이며, 요율·정산 조건은 공고별로 다시 확인해야 합니다.",
   "items": [
     {
       "id": "outlier",
@@ -62,7 +62,7 @@
       "url": "https://jobs.telusdigital.com/",
       "verification": "official",
       "checkedAt": "2026-11-22",
-      "notes": "예시 공고 기준 약 $15/h. 프로젝트 종료·재모집 여부는 수시로 바뀝니다."
+      "notes": "예시 공고 기준 약 $15/h. 프로젝트 종료·재모집 여부는 수시로 바뀝니다. 2026-12-04 접근 실패: Cloudflare 인간 확인으로 원문 본문을 받지 못했습니다. 기존 정보를 보존하며 판단을 바꾸지 않았습니다."
     },
     {
       "id": "clickworker",
@@ -128,7 +128,7 @@
     },
     {
       "id": "appen",
-      "platform": "Appen CrowdGen",
+      "platform": "Appen Experts (구 CrowdGen)",
       "title": "AI 학습 데이터 · 언어 프로젝트",
       "category": "ai-data",
       "taskTypes": [
@@ -137,7 +137,7 @@
         "RLHF",
         "번역"
       ],
-      "payDisplay": "프로젝트별 공고 · 시간당 보장 없음",
+      "payDisplay": "전문가 역할 시간당 최대 $95 표기(언어·로컬라이제이션 등) · 실제 요율은 지역·스킬별 상이",
       "payStatus": "check",
       "payoutType": "cash",
       "payoutDetail": "PayPal·Payoneer·Airtm·은행, 월 1회(익월 14일까지)",
@@ -154,10 +154,10 @@
       ],
       "risk": "check",
       "riskNote": "프로젝트 계약 형태·자격·지급 조건 확인 필요",
-      "url": "https://crowdgen.com/",
+      "url": "https://appenexperts.com/",
       "verification": "official",
-      "checkedAt": "2026-11-28",
-      "notes": "플랫폼 가입과 프로젝트 합격은 별개입니다."
+      "checkedAt": "2026-12-04",
+      "notes": "2026-12-04 확인: crowdgen.com이 appenexperts.com으로 리다이렉트. Appen Experts 기여자 프로그램으로 안내되며 언어 전문가 역할을 별도 모집합니다. 기존 CrowdGen 명칭은 더 이상 쓰이지 않습니다."
     },
     {
       "id": "usertesting",
@@ -245,8 +245,8 @@
       "riskNote": "브랜드 이전·초대 물량 변동",
       "url": "https://trymata.com/",
       "verification": "check",
-      "checkedAt": "2026-11-28",
-      "notes": "QuestionPro UX로 이전 중인 서비스라 가입 경로가 바뀔 수 있습니다."
+      "checkedAt": "2026-12-04",
+      "notes": "2026-12-04 확인: trymata.com이 ux.questionpro.com으로 리다이렉트되어 QuestionPro UX 제품으로 통합된 것으로 보입니다. 개인 참여자 보상 프로그램이 그대로 운영되는지 확인이 필요합니다."
     },
     {
       "id": "respondent",
@@ -523,7 +523,7 @@
       "url": "https://www.fiverr.com/",
       "verification": "official",
       "checkedAt": "2026-11-27",
-      "notes": "Nicole은 스페인어 번역·교정 gig로 시작하기 좋지만 초기 주문 확보가 어렵습니다.",
+      "notes": "Nicole은 스페인어 번역·교정 gig로 시작하기 좋지만 초기 주문 확보가 어렵습니다. 2026-12-04 접근 실패: Fiverr가 자동 접근을 차단(403)했습니다. 기존 정보를 보존하며 판단을 바꾸지 않았습니다.",
       "paySourceUrl": "https://www.fiverr.com/legal-portal/legal-terms/payment-terms-of-service"
     },
     {

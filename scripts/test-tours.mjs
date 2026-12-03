@@ -7,12 +7,16 @@ import { collectTours, isUsableTourFeed, loadTourBaseline, normalizeCurated, par
 
 const curated = JSON.parse(readFileSync(new URL('../config/curated-tours.json', import.meta.url), 'utf8'));
 const entries = curated.items.map(normalizeCurated);
-const original = entries.filter((item) => item.id !== 'curated-jeonju-craft-experience-paid' && item.id !== 'curated-jeonju-traddy-damso-paid');
+const original = entries.filter((item) => item.id !== 'curated-jeonju-craft-experience-paid'
+  && item.id !== 'curated-jeonju-traddy-damso-paid'
+  && item.id !== 'curated-jeonju-traddy-hanok-stage');
 assert.equal(original.length, 8, 'existing curated programs must remain intact');
-assert.equal(entries.length, 10, 'include two officially linked paid experiences');
+assert.equal(entries.length, 11, 'include the officially linked paid experiences and the Traddy Hanok Stage performance');
 assert.equal(new Set(entries.map((item) => item.id)).size, entries.length);
-assert.equal(entries.filter((item) => item.priceStatus === 'paid').length, 2);
+assert.equal(entries.filter((item) => item.priceStatus === 'paid').length, 1);
 assert.match(entries.find((item) => item.id === 'curated-jeonju-craft-experience-paid').priceNote, /무료 표기.*실제 비용/);
+assert.equal(entries.filter((item) => item.priceStatus === 'unknown').length, 2,
+  'a conflicting price and a performance without a stated fee stay unknown');
 assert.equal(entries.filter((item) => item.priceStatus === 'free').length, 8);
 assert.ok(entries.every((item) => item.lastCheckedAt === item.checkedAt));
 assert.ok(entries.every((item) => item.availabilityStatus === 'unverified'));

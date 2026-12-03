@@ -21,7 +21,7 @@ test('사이드 기그 페이지는 큐레이션 목록과 필터를 보여준�
   await page.locator('#gigReset').click();
   await page.locator('#gigLanguage').selectOption('es');
   await expect(page.locator('.gig-card')).toHaveCount(2);
-  await expect(page.locator('.gig-card')).toContainText(['Fiverr', 'Appen CrowdGen']);
+  await expect(page.locator('.gig-card')).toContainText(['Fiverr', 'Appen Experts']);
 
   await page.locator('#gigReset').click();
   await page.locator('#gigRisk').selectOption('safe');

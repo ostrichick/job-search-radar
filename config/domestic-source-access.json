@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-10-06",
+  "checkedAt": "2026-12-04",
   "scope": "전북특별자치도 전주시·완주군 실제 근무 공고",
   "policy": "개인 의사결정용으로 로그인 없이 공개된 검색·상세 페이지와 구조화 데이터를 사용할 수 있다. 로그인·CAPTCHA·안티봇 우회나 취약한 차단 회피 방식은 사용하지 않는다.",
   "sources": {
@@ -67,6 +67,189 @@
       "approvedPath": "WORK24_AUTH_KEY",
       "apiIntroUrl": "https://www.work24.go.kr/cm/e/a/0110/selectOpenApiIntro.do",
       "requiredAttribution": "본 자료는 고용노동부 고용24(www.work24.go.kr)에서 제공된 정보이며, 무단복제 및 배포를 금지합니다."
+    },
+    "전주시청 시험·채용": {
+      "status": "manual_review_only",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 게시판 목록 HTML은 200이지만 공고 목록이 스크립트로 로딩되어 단순 GET으로 후보 ID를 얻지 못한다. 개별 공고(상세) 페이지는 로그인 없이 200으로 열리고 본문·마감일을 확인할 수 있어 수동 조사 경로로는 유효하다. 목록 API 계약이 확인되기 전에는 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jeonju.go.kr/planweb/board/list.9is?boardUid=ff8080818b5bc5cf018ba8a272b9631f (목록) → /planweb/board/view.9is?boardUid=...&dataUid=... (상세)",
+      "checkedPaths": [
+        "https://www.jeonju.go.kr/planweb/board/list.9is?boardUid=ff8080818b5bc5cf018ba8a272b9631f",
+        "https://www.jeonju.go.kr/planweb/board/view.9is?dataUid=9be517a8a23544f101a235f0b68d2832&&contentUid=ff8080818990c349018b041a87bd395c&boardUid=ff8080818b5bc5cf018ba8a272b9631f&page=1",
+        "https://www.jeonju.go.kr/planweb/board/view.9is?boardUid=ff8080818b5bc5cf018ba8ca7216641f&contentUid=ff8080818990c349018b041a87fe3960"
+      ],
+      "notes": "2026-12-04 실측: 2027년 전주시립도서관 주말 자료실·개관시간연장·직영 작은도서관 기간제 공고 3건을 상세 페이지에서 확인해 config/curated-research-jobs.json에 등재했다. 공고 원문에 마감일 칸이 비어 있어도 본문 접수기간을 우선 확인한다. 2026-12-04 확인: 공공기관 채용 통합 안내로 알려진 contentUid=ff8080818990c349018b041a87fe3960 링크는 오류 페이지로 연결되어 조사 불가로 기록한다."
+    },
+    "클린아이 잡플러스": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 지방공기업·출자·출연기관 채용 검색 페이지가 로그인 없이 HTTP 200으로 열린다. 다만 공고별 안정 ID·상세 근무지 계약을 아직 검증하지 않아 collector로 통합하지 않는다.",
+      "collectionPath": "https://job.cleaneye.go.kr/user/ypRecruitment.do",
+      "checkedPaths": [
+        "https://job.cleaneye.go.kr/user/ypRecruitment.do"
+      ],
+      "notes": "전주시 출연기관·전북 공공기관 공고를 수동 확인할 때 우선 사용한다."
+    },
+    "전북특별자치도 채용공고": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 도청 공고/고시 목록이 로그인 없이 HTTP 200으로 열린다. 게시판 공고와 채용 공고가 섞여 있어 채용만 분리하는 규칙과 안정 ID 검증 전에는 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jeonbuk.go.kr/board/list.jeonbuk?boardId=BBS_0000129&menuCd=DOM_000000102002005000",
+      "checkedPaths": [
+        "https://www.jeonbuk.go.kr/board/list.jeonbuk?boardId=BBS_0000129&menuCd=DOM_000000102002005000"
+      ],
+      "notes": "도 산하 공공기관·출연기관 채용과 전북 정책 사업 인력 공고를 수동 확인하는 경로다."
+    },
+    "전주대학교 채용게시판": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 대학 채용 게시판이 로그인 없이 HTTP 200으로 열린다. 대학·부속기관 공고가 한 게시판에 섞여 있어 한국어학당 강사 공고만 골라내는 규칙 확정 전에는 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jj.ac.kr/jj/community/notice07.do",
+      "checkedPaths": [
+        "https://www.jj.ac.kr/jj/community/notice07.do"
+      ],
+      "notes": "한국어학당·국제교류·지역사업 강사 공고를 수동 확인한다."
+    },
+    "나라일터": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 공공기관 채용 통합 정보 페이지가 로그인 없이 HTTP 200으로 열린다. 공고별 안정 ID와 상세 근무지 계약을 검증하지 않아 collector로 통합하지 않는다.",
+      "collectionPath": "https://www.gojobs.go.kr/emplyInfo.do?menuNo=610",
+      "checkedPaths": [
+        "https://www.gojobs.go.kr/emplyInfo.do?menuNo=610&mngrMenuYn=N&selMenuNo=600"
+      ],
+      "notes": "공공기관·준공공기관 위촉·계약직 공고를 수동 확인한다."
+    },
+    "세종학당재단": {
+      "status": "access_unverified",
+      "publicHumanPages": false,
+      "automatedCollection": false,
+      "reason": "2026-12-04 접근 실패: 재단 사이트 요청이 fetch failed로 끝나 공개 여부를 확인하지 못했다. 일시적 네트워크 실패일 수 있어 접근 불가로 단정하지 않고 재확인 대상으로 남긴다.",
+      "collectionPath": "https://www.kingsejonginstitute.or.kr/",
+      "checkedPaths": [
+        "https://www.kingsejonginstitute.or.kr/"
+      ],
+      "notes": "해외 파견 한국어강사 공고는 국립국어원 구인정보·진학닷컴에서도 확인한다."
+    },
+    "전주청년플랫폼 모아잡": {
+      "status": "manual_review_only",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 전주시·시설관리공단·출연기관·민간위탁기관 채용을 모아 매월 둘째 주 목요일에 게시하는 통합 게시판이 로그인 없이 HTTP 200으로 열린다. 목록 HTML에 공고가 직접 렌더링되지 않는 구간이 있어 안정 ID·상세 계약을 검증하기 전에는 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jeonju.go.kr/youth/planweb/board/list.9is?boardUid=9be517a76d4e0de4016da39cded729b7&contentUid=9be517a79ae88ebe019d89cd44e9235f",
+      "checkedPaths": [
+        "https://www.jeonju.go.kr/youth/index.9is",
+        "https://www.jeonju.go.kr/youth/planweb/board/list.9is?boardUid=9be517a76d4e0de4016da39cded729b7&contentUid=9be517a79ae88ebe019d89cd44e9235f"
+      ],
+      "notes": "2026-12-04 조사 완료: 문성 프로필(한국어교육·AI 데이터 평가)에 맞는 신규 공고 0건. 매월 둘째 주 목요일 갱신되므로 다음 조사 시 우선 확인한다."
+    },
+    "전주문화재단": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 채용공고 게시판(inner.php?sMenu=F1300)이 HTTP 200으로 열린다. 다만 공고별 안정 ID 계약과 직무·자격 구조가 첨부문서에 있어 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jjcf.or.kr/main/inner.php?sMenu=F1300",
+      "checkedPaths": [
+        "https://www.jjcf.or.kr/main/inner.php?sMenu=F1300"
+      ],
+      "notes": "2026-12-04 조사: 제12차 기간제근로자 채용(모집 2026-12-01~12-21, 18명 규모, 진행 중) 확인. 첨부 PDF의 직렬·직무·지원 자격 미확인으로 적합도 판단을 보류했다. 과거 제1차 공고는 환경미화·시설관리 중심이었으므로 참고 정보로만 둔다. 그 외 최근 공고는 합격자 발표·비상임이사 모집이다."
+    },
+    "전북일자리센터": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 전북특별자치도 일자리센터(www.1577-0365.or.kr)가 HTTP 200으로 열린다. 공공기관 채용정보와 고용24 채용정보를 자체 화면에서 검색할 수 있지만, 공고 원문은 고용24·기관으로 이어지고 안정 ID 계약도 검증 전이라 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.1577-0365.or.kr/pro/orginfo (공공기관) · /pro/worklist (고용24)",
+      "checkedPaths": [
+        "https://www.1577-0365.or.kr/",
+        "https://www.1577-0365.or.kr/pro/orginfo",
+        "https://www.1577-0365.or.kr/pro/worklist"
+      ],
+      "notes": "2026-12-04 조사: 공공기관 채용정보 첫 페이지에서 문성 프로필(한국어교육·AI 데이터)에 맞는 공고는 발견하지 못했다. 검색 UI로 직무·지역 조건을 좁혀 재조회할 수 있다."
+    },
+    "전주시 출연기관 경영공시": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 전주시 출연기관 경영공시 페이지가 HTTP 200으로 열리고 기관 목록을 확인할 수 있다. 개별 기관의 채용 게시판은 기관별로 따로 조사해야 하므로 이 경로만으로는 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jeonju.go.kr/index.9is?contentUid=ff8080818990c349018b041a9a8e3a42",
+      "checkedPaths": [
+        "https://www.jeonju.go.kr/index.9is?contentUid=ff8080818990c349018b041a9a8e3a42"
+      ],
+      "notes": "2026-12-04 조사 결과: 기관 목록 확인. 개별 채용 게시판 7곳은 아래 각 기관 항목(전주문화재단·전주관광재단·전주정보문화산업진흥원·전주푸드통합지원센터·전주인재육성재단·전주시설관리공단·전주시복지재단)에 조사 결과를 기록했다."
+    },
+    "전주관광재단": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 채용공고 게시판(menu=122)이 HTTP 200으로 열린다. 공고 수가 적고 안정 ID·상세 계약 검증 전이라 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jjto.or.kr/main/?menu=122",
+      "checkedPaths": [
+        "https://www.jjto.or.kr/main/?menu=122"
+      ],
+      "notes": "2026-12-04 조사: 최신 게시물은 선임직 이사 모집 결과·비정규직 채용 합격자 공고(2026-09)로 현재 응모 가능한 공고가 없다."
+    },
+    "전주정보문화산업진흥원": {
+      "status": "access_unverified",
+      "publicHumanPages": false,
+      "automatedCollection": false,
+      "reason": "2026-12-04 접근 실패: www.jica.or.kr 요청이 fetch failed로 두 차례 끝나 공개 여부를 직접 확인하지 못했다. 검색 결과로는 입찰·채용 게시판(sMenu=A4000)에 2026-07 이후 신규 공고가 없고, 11월 개방형직위(경영지원실장)는 11-26 마감으로 확인된다.",
+      "collectionPath": "http://www.jica.or.kr/2025/inner.php?sMenu=A4000",
+      "checkedPaths": [
+        "http://www.jica.or.kr/2025/inner.php?sMenu=A4000"
+      ],
+      "notes": "2026-12-04 조사: 직접 접속 재시도도 실패(재확인 대상). 현재 응모 가능한 공고는 확인되지 않았다."
+    },
+    "전주푸드통합지원센터": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 채용공고 게시판이 HTTP 200으로 열린다. 공고 빈도가 낮고 안정 ID 계약 검증 전이라 collector를 추가하지 않는다.",
+      "collectionPath": "https://jeonjufood.org/site/menu/MENU_000000000000024/board/list",
+      "checkedPaths": [
+        "https://jeonjufood.org/site/menu/MENU_000000000000024/board/list"
+      ],
+      "notes": "2026-12-04 조사: 최신 게시물은 2026-10-21 센터장·임원 모집 결과로 현재 응모 가능한 공고가 없다."
+    },
+    "전주인재육성재단": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 채용정보 게시판이 HTTP 200으로 열린다. 공고 수가 적고 안정 ID 계약 검증 전이라 collector를 추가하지 않는다.",
+      "collectionPath": "https://www.jinjae.kr/main/menu?gc=831TMDN",
+      "checkedPaths": [
+        "https://www.jinjae.kr/main/menu?gc=831TMDN"
+      ],
+      "notes": "2026-12-04 조사: 최신 게시물은 2026-11-30 전주교육통합지원센터 센터장 채용 최종합격자 공고로 현재 응모 가능한 공고가 없다."
+    },
+    "전주시설관리공단": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 채용공고 게시판이 HTTP 200으로 열리고 공고 상세·첨부파일을 로그인 없이 받을 수 있다. 다만 직렬별 자격이 첨부문서에 있어 collector를 추가하지 않는다.",
+      "collectionPath": "http://www.jjss.or.kr/index.9is?contentUid=ff8080816c5f9de6016cb2b894b10096",
+      "checkedPaths": [
+        "http://www.jjss.or.kr/index.9is?contentUid=ff8080816c5f9de6016cb2b894b10096",
+        "http://www.jjss.or.kr/planweb/board/view.9is?dataUid=5232d769a09e253901a20c3dec093a67&contentUid=ff8080816c5f9de6016cb2b894b10096&boardUid=ff8080816f11bb15016f123ad85902fd"
+      ],
+      "notes": "2026-12-04 조사: 2027년도 상반기 청년체험형 인턴 채용(접수 12-08~12-14) 1건 확인. 첨부 직무기술서 확인 결과 직렬은 수영안전요원으로 수상안전요원·인명구조요원 자격이 필요해 문성 프로필과 맞지 않아 등재하지 않았다."
+    },
+    "전주시복지재단": {
+      "status": "candidate_not_integrated",
+      "publicHumanPages": true,
+      "automatedCollection": false,
+      "reason": "2026-12-04 확인: 재단 홈페이지는 HTTP 200이지만 확인한 메뉴에서 채용 전용 게시판을 발견하지 못했다. 재단소식·공지 게시판에도 채용 공고 문구가 없어 채용 공고 게시 경로를 확인하지 못했다.",
+      "collectionPath": "https://www.jjwf.or.kr/",
+      "checkedPaths": [
+        "https://www.jjwf.or.kr/",
+        "https://www.jjwf.or.kr/sub04/notice.html"
+      ],
+      "notes": "2026-12-04 조사: 확인한 메뉴에서 채용 전용 게시판을 발견하지 못했고, 공지·소식에서도 채용 공고를 확인하지 못했다."
     }
   }
 }
