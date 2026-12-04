@@ -683,32 +683,40 @@ function koreanSalaryMatch(value) {
   const payLabel = '(?:급\\s*여|(?<![가-힣])보\\s*수)';
   const rangeTail = `\\s*(?:[-~–—]|부터|~)\\s*${amount}\\s*(만)?\\s*원`;
   const qualifier = '\\s*(이상|이하)?';
+  const candidates = [];
+  const add = (regex, kind) => {
+    const match = plain.match(regex);
+    if (!match) return;
+    // Reject mixed units such as "2,500,000~300만원" where a shared 만
+    // would turn the first amount into billions.
+    if (kind === 'range' && match[4] && parseAmount(match[2]) >= 10000) return;
+    candidates.push({ match, kind });
+  };
   // "급 여 : 월 2,333,000원" — a bare "월" is only salary when it follows
   // 급여/보수; otherwise it would match perks such as "식대 월 20만원".
-  const withUnit = plain.match(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`))
-    || plain.match(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`));
-  if (withUnit) {
+  add(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`), 'unit');
+  add(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`), 'unit');
+  add(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`), 'range');
+  add(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`), 'range');
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => a.match.index - b.match.index);
+  const { match, kind } = candidates[0];
+  if (kind === 'unit') {
     return {
-      period: withUnit[1], first: withUnit[2], firstMan: withUnit[3],
-      second: withUnit[4], secondMan: withUnit[5], qualifier: withUnit[6] || '',
-      raw: withUnit[0]
+      period: match[1], first: match[2], firstMan: match[3],
+      second: match[4], secondMan: match[5], qualifier: match[6] || '',
+      raw: match[0]
     };
   }
-  const withoutFirstUnit = plain.match(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`))
-    || plain.match(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`));
-  if (withoutFirstUnit) {
-    return {
-      period: withoutFirstUnit[1], first: withoutFirstUnit[2], firstMan: withoutFirstUnit[4],
-      second: withoutFirstUnit[3], secondMan: withoutFirstUnit[4],
-      qualifier: withoutFirstUnit[5] || '', raw: withoutFirstUnit[0]
-    };
-  }
-  return null;
+  return {
+    period: match[1], first: match[2], firstMan: match[4],
+    second: match[3], secondMan: match[4],
+    qualifier: match[5] || '', raw: match[0]
+  };
 }
 
 function extractSalary(rawValue, description = '') {
-  const koreanPayText = text([rawValue, description].filter(Boolean).join(' '));
-  const koreanPay = koreanSalaryMatch(koreanPayText);
+  const koreanPay = koreanSalaryMatch(rawValue) || koreanSalaryMatch(description);
   if (koreanPay) {
     const min = parseAmount(koreanPay.first) * (koreanPay.firstMan ? 10000 : 1);
     const secondRaw = parseAmount(koreanPay.second);

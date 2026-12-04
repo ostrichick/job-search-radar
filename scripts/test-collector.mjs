@@ -161,6 +161,17 @@ const koreanMonthlyKeywordRange = extractSalary('', '월급 250~300만원');
 assert.equal(koreanMonthlyKeywordRange.min, 2500000);
 assert.equal(koreanMonthlyKeywordRange.max, 3000000);
 
+const structuredSalaryWins = extractSalary('연봉 2,800 만원 (주 40시간)', '급여 : 연봉 3,000만원');
+assert.equal(structuredSalaryWins.min, 28000000);
+assert.equal(structuredSalaryWins.period, 'year');
+
+const earlierRangeWins = extractSalary('', '월급 250~300만원 시급 10,030원');
+assert.equal(earlierRangeWins.min, 2500000);
+assert.equal(earlierRangeWins.max, 3000000);
+assert.equal(earlierRangeWins.period, 'month');
+
+assert.equal(extractSalary('', '급여 월 2,500,000~300만원').confidence, 'none');
+
 assert.equal(extractSalary('', '월 20만원 식대 지원').confidence, 'none');
 assert.equal(extractSalary('', '성과급 월 30만원').confidence, 'none');
 assert.equal(extractSalary('', '교통비 월 10만원 지급').confidence, 'none');
