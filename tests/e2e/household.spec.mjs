@@ -14,7 +14,12 @@ test('가구 지원 목록은 공식 링크와 신청기한을 구분한다', as
   await expect(page.locator('#totalCount')).toHaveText('8');
   await expect(page.locator('.card')).toHaveCount(8);
   await expect(page.getByRole('link', { name: '공식 근거 ↗' })).toHaveCount(8);
-  await expect(page.getByRole('link', { name: '신청·조회 페이지 ↗' })).toHaveCount(7);
+  await expect(page.getByRole('link', { name: /신청|조회/ })).toHaveCount(0);
+  const housing = page.locator('[data-program-id="housing-benefit-2026"]');
+  await expect(housing.getByRole('link', { name: '공식 근거 ↗' })).toHaveAttribute('href', 'https://www.myhome.go.kr/hws/portal/cont/selectHousingBenefitView.do');
+  await expect(housing.locator('a[href="https://www.bokjiro.go.kr/"]')).toHaveCount(0);
+  const hrefs = await page.locator('#programs a').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  expect(hrefs.every((href) => href?.startsWith('https://'))).toBe(true);
   await expect(page.locator('[data-program-id="jeonju-exam-fee-2026"]')).toHaveCount(0);
   await expect(page.locator('[data-program-id="jeonju-marriage-migrant-ged-2026"]')).toHaveCount(0);
   await expect(page.locator('[data-program-id="jeonju-newlywed-wedding-cost-dec-2026"]')).toHaveCount(0);

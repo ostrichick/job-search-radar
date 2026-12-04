@@ -330,7 +330,7 @@ function applyLinkLabel(url) {
     if (parsed.hostname === 'fill4young.kinfa.or.kr' && path === '/yfs/main') return '가입·계좌개설 ↗';
     if (parsed.hostname === 'apply.lh.or.kr' && path === '') return 'LH 청약플러스 ↗';
     if (parsed.hostname === 'www.jeonju.go.kr' && path === '/together/card/form1') return '온라인 신청 ↗';
-    return '신청·조회 페이지 ↗';
+    return '';
   } catch {
     return '';
   }
@@ -528,7 +528,9 @@ async function init() {
     const data = await response.json();
     if (!Array.isArray(data.programs)) throw new Error('지원사업 목록 형식 오류');
     allPrograms = data.programs;
-    programs = data.programs.filter((program) => HOUSEHOLD_PROGRAM_IDS.has(program.id) && applyLinkLabel(program.applyUrl) && isOpenProgram(program));
+    programs = data.programs.filter((program) => HOUSEHOLD_PROGRAM_IDS.has(program.id)
+      && typeof program.applyUrl === 'string' && program.applyUrl.trim() !== ''
+      && isOpenProgram(program));
     renderFreshness($('sourceDate').closest('.hero-aside'), {
       value: data.researchedAt,
       source: 'manual',
