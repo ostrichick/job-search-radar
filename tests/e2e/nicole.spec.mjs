@@ -363,6 +363,16 @@ test('Nicole details keep eligibility and verification labels English', async ({
   await expect(page.locator('#detailsVerifiedAt')).not.toContainText('모집 출처 마지막 확인');
 });
 
+test('Nicole detail fit gaps use English labels', async ({ page }) => {
+  await page.route('**/feeds/dubu.json?*', (route) => route.fulfill({ json: { ...feed, jobs: [
+    job('mx', 'online', { title: 'Ads Quality Rater - Spanish (Mexico)', location: 'Mexico', remote: true, languageRequirements: 'Spanish' })
+  ] } }));
+  await page.goto('/nicole/');
+  await page.locator('#jobs .details').first().click();
+  await expect(page.locator('#detailsFitReasons')).toContainText('Check whether remote work is possible outside that country');
+  await expect(page.locator('#detailsFitReasons')).not.toContainText('해당 국가 외 원격 지원 가능 여부 확인');
+});
+
 test('English interface has no remaining Korean outside listing data', async ({ page }) => {
   await page.goto('/nicole/');
   await expect(page.locator('#jobs .job-card')).toHaveCount(1);
