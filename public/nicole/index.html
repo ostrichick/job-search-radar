@@ -334,35 +334,35 @@
   <template id="jobTemplate">
     <article class="job-card">
       <div class="job-top">
-        <div class="job-select-group"><label class="job-select-hit"><input class="job-select" type="checkbox"></label><div><span class="source"></span><span class="score"></span><span class="seen-status" hidden>Reviewed</span></div></div>
+        <div class="job-select-group"><label class="job-select-hit"><input class="job-select" type="checkbox"></label><div><span class="source"></span><span class="score"></span><span class="new-badge" hidden>New</span><span class="seen-status" hidden>Reviewed</span></div></div>
         <div class="mini-actions"><button class="favorite" type="button" aria-label="Save job">☆</button><button class="dismiss" type="button" aria-label="Hide job">×</button></div>
       </div>
       <h2 class="title"></h2>
       <p class="company"></p>
+      <div class="card-facts">
+        <div class="workplace" aria-label="Workplace information">
+          <span class="workplace-label">Workplace</span>
+          <strong class="workplace-value"></strong>
+        </div>
+        <div class="compensation" aria-label="Pay information">
+          <span class="compensation-label">Pay</span>
+          <strong class="compensation-value"></strong>
+          <span class="compensation-note"></span>
+        </div>
+        <div class="distance-summary" aria-label="Distance from reference location" hidden><span class="distance-label">Distance</span><strong class="distance-value"></strong><span class="distance-note"></span></div>
+      </div>
       <div class="profile-fit" hidden></div>
-      <div class="workplace" aria-label="Workplace information">
-        <span class="workplace-label">Workplace</span>
-        <strong class="workplace-value"></strong>
-      </div>
-      <div class="compensation" aria-label="Pay information">
-        <span class="compensation-label">Pay</span>
-        <strong class="compensation-value"></strong>
-        <span class="compensation-note"></span>
-      </div>
-      <div class="distance-summary" aria-label="Distance from reference location" hidden><span class="distance-label">Distance</span><strong class="distance-value"></strong><span class="distance-note"></span></div>
-      <div class="meta"></div>
       <div class="quality-badges"><span class="listing-badge"></span><span class="eligibility-badge"></span><span class="trust-badge"></span><span class="payment-badge"></span><span class="requirements-badge"></span></div>
       <div class="verification-badges" aria-label="Recent verification status"></div>
-      <p class="collection-dates"></p>
-      <div class="decision-strip"><div class="decision-value"></div><div class="decision-unknown"></div></div>
-      <p class="description"></p>
-      <div class="tags"></div>
+      <div class="meta"></div>
+      <div class="decision-strip"><div class="decision-unknown"></div></div>
       <div class="workflow-row">
         <select class="job-state" aria-label="Application status">
           <option value="">No status</option>
           <option value="planned">Planning to apply</option>
           <option value="applied">Applied</option>
         </select>
+        <button class="confirm-seen" type="button" aria-label="Mark this job as reviewed">Mark reviewed</button>
       </div>
       <div class="card-footer"><span class="posted"></span><button class="details">View details</button><a class="apply" target="_blank" rel="noopener noreferrer">Original ↗</a></div>
     </article>
@@ -428,6 +428,7 @@
       <p id="detailsVerifiedAt" class="verified-at"></p>
     </section>
     <div id="detailsDescription" class="details-description"></div>
+    <div id="detailsTags" class="tags" aria-label="Tags"></div>
     <p id="work24Attribution" class="source-note" hidden>Source: Work24 · This information is provided by Work24 (www.work24.go.kr), operated by the Korean Ministry of Employment and Labor. Unauthorized reproduction and distribution are prohibited.</p>
     <div class="dialog-actions details-actions"><button id="prevDetails" class="button secondary-light" type="button">← Previous</button><button id="nextDetails" class="button secondary-light" type="button">Next →</button><a id="detailsLink" class="button primary" target="_blank" rel="noopener noreferrer">View original job ↗</a></div>
   </dialog>

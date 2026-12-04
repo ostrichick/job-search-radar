@@ -151,6 +151,11 @@ test('여덟 탭의 상단 높이와 탭 버튼 위치가 어긋나지 않는다
     for (const path of paths) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
+      // Let web fonts and post-fetch header updates settle before measuring.
+      await page.evaluate(async () => {
+        if (document.fonts?.ready) await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       const layout = await page.evaluate(() => {
         const header = document.querySelector('header').getBoundingClientRect();
         const firstLink = document.querySelector('.profile-switch a, .sites a');

@@ -321,35 +321,35 @@
   <template id="jobTemplate">
     <article class="job-card">
       <div class="job-top">
-        <div class="job-select-group"><label class="job-select-hit"><input class="job-select" type="checkbox"></label><div><span class="source"></span><span class="score"></span><span class="seen-status" hidden>확인됨</span></div></div>
+        <div class="job-select-group"><label class="job-select-hit"><input class="job-select" type="checkbox"></label><div><span class="source"></span><span class="score"></span><span class="new-badge" hidden>신규</span><span class="seen-status" hidden>확인됨</span></div></div>
         <div class="mini-actions"><button class="favorite" type="button" aria-label="관심 공고">☆</button><button class="dismiss" type="button" aria-label="숨기기">×</button></div>
       </div>
       <h2 class="title"></h2>
       <p class="company"></p>
+      <div class="card-facts">
+        <div class="workplace" aria-label="근무지 정보">
+          <span class="workplace-label">근무지</span>
+          <strong class="workplace-value"></strong>
+        </div>
+        <div class="compensation" aria-label="보수 정보">
+          <span class="compensation-label">보수</span>
+          <strong class="compensation-value"></strong>
+          <span class="compensation-note"></span>
+        </div>
+        <div class="distance-summary" aria-label="기준 위치 거리" hidden><span class="distance-label">거리</span><strong class="distance-value"></strong><span class="distance-note"></span></div>
+      </div>
       <div class="profile-fit" hidden></div>
-      <div class="workplace" aria-label="근무지 정보">
-        <span class="workplace-label">근무지</span>
-        <strong class="workplace-value"></strong>
-      </div>
-      <div class="compensation" aria-label="보수 정보">
-        <span class="compensation-label">보수</span>
-        <strong class="compensation-value"></strong>
-        <span class="compensation-note"></span>
-      </div>
-      <div class="distance-summary" aria-label="기준 위치 거리" hidden><span class="distance-label">거리</span><strong class="distance-value"></strong><span class="distance-note"></span></div>
-      <div class="meta"></div>
       <div class="quality-badges"><span class="listing-badge"></span><span class="eligibility-badge"></span><span class="trust-badge"></span><span class="payment-badge"></span><span class="requirements-badge"></span></div>
       <div class="verification-badges" aria-label="최근 검증 상태"></div>
-      <p class="collection-dates"></p>
-      <div class="decision-strip"><div class="decision-value"></div><div class="decision-unknown"></div></div>
-      <p class="description"></p>
-      <div class="tags"></div>
+      <div class="meta"></div>
+      <div class="decision-strip"><div class="decision-unknown"></div></div>
       <div class="workflow-row">
         <select class="job-state" aria-label="지원 상태">
           <option value="">상태 없음</option>
           <option value="planned">지원 예정</option>
           <option value="applied">지원함</option>
         </select>
+        <button class="confirm-seen" type="button" aria-label="이 공고를 확인한 것으로 표시">확인</button>
       </div>
       <div class="card-footer"><span class="posted"></span><button class="details">상세 보기</button><a class="apply" target="_blank" rel="noopener noreferrer">원문 ↗</a></div>
     </article>
@@ -415,6 +415,7 @@
       <p id="detailsVerifiedAt" class="verified-at"></p>
     </section>
     <div id="detailsDescription" class="details-description"></div>
+    <div id="detailsTags" class="tags" aria-label="태그"></div>
     <p id="work24Attribution" class="source-note" hidden>정보출처: 고용24 · 본 자료는 고용노동부 고용24(www.work24.go.kr)에서 제공된 정보이며, 무단복제 및 배포를 금지합니다.</p>
     <div class="dialog-actions details-actions"><button id="prevDetails" class="button secondary-light" type="button">← 이전</button><button id="nextDetails" class="button secondary-light" type="button">다음 →</button><a id="detailsLink" class="button primary" target="_blank" rel="noopener noreferrer">원문 공고 보기 ↗</a></div>
   </dialog>

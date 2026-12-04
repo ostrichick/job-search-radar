@@ -47,16 +47,6 @@ export function createNicoleUI({ state, storage, persist, mergeJobs, rerender })
         : possible ? 'Korea eligibility possible · verify' : 'Work eligibility unverified';
       eligibility.className = `eligibility-badge ${restricted ? 'restricted' : possible ? 'eligible' : 'unknown'}`;
     }
-    const dates = node.querySelector('.collection-dates');
-    if (dates) {
-      const first = job.firstSeenAt?.slice(0, 10) || 'Not listed';
-      const last = job.lastSeenAt?.slice(0, 10) || 'Not listed';
-      const reviewed = job.researchReviewedAt?.slice(0, 10);
-      dates.textContent = `Posted ${job.postedAt?.slice(0, 10) || 'Not listed'} · Added to Radar ${first} · Last collected ${last}` +
-        (reviewed ? ` · Source last reviewed ${reviewed}` : '');
-      if (job.collectionState === 'not_seen') dates.textContent += ' · Historical listing';
-      if (job.collectionState === 'unverified') dates.textContent += ' · Collection unverified';
-    }
     const meta = node.querySelector('.meta');
     if (meta && job.languageRequirements) {
       const raw = Array.isArray(job.languageRequirements) ? job.languageRequirements.join(' · ') : String(job.languageRequirements);

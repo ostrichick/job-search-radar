@@ -337,6 +337,20 @@ test('Nicole shared screen has no horizontal overflow at 390px', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
+test('Nicole cards are marked reviewed only with the button', async ({ page }) => {
+  await page.goto('/nicole/');
+  const card = page.locator('#jobs .job-card').first();
+  await expect(card.locator('.confirm-seen')).toHaveText('Mark reviewed');
+  await card.hover();
+  await page.waitForTimeout(900);
+  await expect(card).toHaveClass(/is-unreviewed/);
+  await expect(card.locator('.seen-status')).toBeHidden();
+  await card.locator('.confirm-seen').click();
+  await expect(card).not.toHaveClass(/is-unreviewed/);
+  await expect(card.locator('.seen-status')).toBeVisible();
+  await expect(card.locator('.confirm-seen')).toBeHidden();
+});
+
 test('English interface has no remaining Korean outside listing data', async ({ page }) => {
   await page.goto('/nicole/');
   await expect(page.locator('#jobs .job-card')).toHaveCount(1);
@@ -358,6 +372,7 @@ test('English interface has no remaining Korean outside listing data', async ({ 
   await page.locator('#marketDomestic').click();
   expect(await findUiKorean()).toEqual([]);
   await page.locator('#jobs .details').first().click();
+  await expect(page.locator('#detailsTags')).toBeAttached();
   expect(await findUiKorean()).toEqual([]);
 });
 

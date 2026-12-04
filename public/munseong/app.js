@@ -92,7 +92,7 @@ function showStorageStatus() {
   panel.hidden = !storage.readOnly;
   if (storage.readOnly) {
     $('storageStatusText').textContent = `상태를 저장할 수 없어 읽기 전용으로 표시합니다. (${storage.error?.message || '저장소 오류'})`;
-    for (const el of document.querySelectorAll('#addJobBtn,#importStateBtn,#addForm button[type=submit],.favorite,.job-state,.dismiss,#addForm button[value=default],#batchFavorite,#batchPlanned,#batchApplied,#batchHide,#undoHide')) el.disabled = true;
+    for (const el of document.querySelectorAll('#addJobBtn,#importStateBtn,#addForm button[type=submit],.favorite,.job-state,.dismiss,.confirm-seen,#addForm button[value=default],#batchFavorite,#batchPlanned,#batchApplied,#batchHide,#undoHide')) el.disabled = true;
   }
 }
 function commitState(mode = 'edit') {
@@ -1356,9 +1356,12 @@ async function openDetails(job) {
   $('detailsPaymentSummary').textContent = `${paymentSummary} · ${paymentFreshness}${nextPaymentReview}`;
   renderPaymentSignals(job);
   $('detailsEligibilityReason').textContent = job.eligibilityReason || '지원 가능 국가 범위의 자동 판정 근거가 없습니다.';
+  const detailFit = profileFit(job);
   const fitReasonParts = [
     `이 점수는 합격 가능성이 아니라 검토 우선순위 ${Number(job.score || 0)}점입니다.`,
-    ...(job.fitReasons || []).map(friendlyUiText)
+    ...(job.fitReasons || []).map(friendlyUiText),
+    ...(detailFit.reasons.length ? [`적합 · ${detailFit.reasons.map(friendlyUiText).join(' · ')}`] : []),
+    ...(detailFit.gaps.length ? [`확인 · ${detailFit.gaps.map(friendlyUiText).join(' · ')}`] : [])
   ];
   $('detailsFitReasons').textContent = fitReasonParts.join(' · ');
   const requirements = job.requirementChecks?.length
@@ -1383,8 +1386,22 @@ async function openDetails(job) {
     : checkedAt
       ? `${rssScope ? 'RSS 목록 마지막 확인' : '모집 출처 마지막 확인'}: ${formatDisplayDateTime(checkedAt)}${priorDetail}${reviewNote}${collectionDates}`
       : `모집 확인 시각 미상${priorDetail}${reviewNote}${collectionDates}`;
+  if (isNicole && job.collectionState === 'not_seen') $('detailsVerifiedAt').textContent += ' · Historical listing';
+  if (isNicole && job.collectionState === 'unverified') $('detailsVerifiedAt').textContent += ' · Collection unverified';
   renderVerificationHistory(job);
   $('detailsDescription').textContent = job.description || '상세 설명이 제공되지 않았습니다.';
+  const detailTags = [...new Set([
+    ...(job.duplicateCount > 1 ? [isNicole ? `${job.duplicateCount} duplicates merged` : `중복 ${job.duplicateCount}개 통합`] : []),
+    ...(job.fitWarning ? [friendlyUiText(job.fitWarning)] : []),
+    ...(job.matchedKeywords || []),
+    ...(job.tags || [])
+  ])].slice(0, 10);
+  $('detailsTags').replaceChildren(...detailTags.map((value) => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = value;
+    return span;
+  }));
   $('detailsLink').href = job.url;
   $('detailsLink').textContent = job.source === '고용24' ? '채용정보 제공사이트로 이동 ↗' : '원문 공고 보기 ↗';
   $('work24Attribution').hidden = job.source !== '고용24';
@@ -1422,7 +1439,7 @@ function captureJobCardFocus() {
   const active = document.activeElement;
   const card = active?.closest?.('.job-card');
   if (!card?.dataset?.jobId) return null;
-  const selectors = ['.favorite', '.dismiss', '.job-state', '.job-select', '.details', '.apply'];
+  const selectors = ['.favorite', '.dismiss', '.job-state', '.job-select', '.confirm-seen', '.details', '.apply'];
   const selector = selectors.find((candidate) => active.matches?.(candidate)) || '.details';
   const cards = [...document.querySelectorAll('.job-card')];
   return { jobId: card.dataset.jobId, selector, index: Math.max(0, cards.indexOf(card)) };

@@ -57,6 +57,10 @@ function render() {
     card.classList.toggle('is-seen', reviewed);
     const seenStatus = node.querySelector('.seen-status');
     if (seenStatus) seenStatus.hidden = !reviewed;
+    const newBadge = node.querySelector('.new-badge');
+    if (newBadge) newBadge.hidden = reviewed || !state.newIds.has(job.id);
+    const confirmBtn = node.querySelector('.confirm-seen');
+    if (confirmBtn) confirmBtn.hidden = reviewed || storage.readOnly;
     const markSeen = async () => {
       if (storage.readOnly || state.reviewedIds.has(job.id)) return;
       state.reviewedIds.add(job.id);
@@ -65,24 +69,10 @@ function render() {
       card.classList.remove('is-unreviewed');
       card.classList.add('is-seen');
       if (seenStatus) seenStatus.hidden = false;
+      if (newBadge) newBadge.hidden = true;
+      if (confirmBtn) confirmBtn.hidden = true;
       await persist();
     };
-    let seenDwellTimer = null;
-    const armSeen = () => {
-      if (storage.readOnly || state.reviewedIds.has(job.id)) return;
-      clearTimeout(seenDwellTimer);
-      seenDwellTimer = setTimeout(markSeen, 450);
-    };
-    const disarmSeen = () => { clearTimeout(seenDwellTimer); seenDwellTimer = null; };
-    card.addEventListener('pointerenter', (event) => {
-      if (event.pointerType !== 'touch') armSeen();
-    });
-    card.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'touch' && !seenDwellTimer) armSeen();
-    }, { passive: true });
-    card.addEventListener('pointerleave', disarmSeen);
-    card.addEventListener('focusin', armSeen);
-    card.addEventListener('focusout', disarmSeen);
     node.querySelector('.source').textContent = job.source;
     if ((job.sources || []).length > 1) node.querySelector('.source').textContent = `${job.source} +${job.sources.length - 1}`;
     node.querySelector('.score').textContent = job.manual
@@ -127,19 +117,6 @@ function render() {
     requirementsBadge.className = `requirements-badge ${qualityClass('requirements', job.requirementsStatus || 'clear')}`;
     requirementsBadge.dataset.state = job.requirementsStatus || 'clear';
     renderVerificationBadges(node.querySelector('.verification-badges'), job);
-    const collection = node.querySelector('.collection-dates');
-    const firstCollected = isoDay(job.firstSeenAt);
-    const lastCollected = isoDay(job.lastSeenAt);
-    const sourceReviewed = job.researchReviewedAt ? isoDay(job.researchReviewedAt) : '';
-    const collectedAgo = job.firstSeenAt && Number.isFinite(Date.parse(job.firstSeenAt))
-      ? Math.max(0, Math.floor((Date.now() - Date.parse(job.firstSeenAt)) / 86400000)) : null;
-    collection.textContent = `최초 수집 ${firstCollected} · 마지막 수집 ${lastCollected}` +
-      (collectedAgo !== null ? ` · ${collectedAgo <= 3 ? '최근 추가' : '등록 후 ' + collectedAgo + '일'}` : '') +
-      (sourceReviewed ? ` · 원문 수동 검토 ${sourceReviewed} (정기 재검증 아님)` : '');
-    const valueLine = node.querySelector('.decision-value');
-    const hasValueReasons = (job.applyValueReasons || []).length > 0;
-    valueLine.hidden = !hasValueReasons;
-    valueLine.textContent = `지금 볼 이유 · ${(job.applyValueReasons || []).slice(0, 3).map(friendlyUiText).join(' · ')}`;
     const unknownLine = node.querySelector('.decision-unknown');
     // Drop unknowns this card already shows in its own badge or box; the
     // details view keeps the full list.
@@ -159,10 +136,8 @@ function render() {
       fitNode.className = `profile-fit ${fit.status}`;
       fitNode.dataset.fitStatus = fit.status;
       // Munseong cards keep one number (the review priority above); Nicole
-      // sorts by fit, so its fit number stays.
-      fitNode.innerHTML = `<strong>${isNicole ? `적합도 ${fit.score} · ` : ''}${fitLabels[fit.status]}</strong>`
-        + (fit.reasons.length ? `<span> 적합 · ${fit.reasons.slice(0, 3).map(escapeHtml).join(' · ')}</span>` : '')
-        + (fit.gaps.length ? `<span> 확인 · ${fit.gaps.slice(0, 3).map(escapeHtml).join(' · ')}</span>` : '');
+      // sorts by fit, so its fit number stays. Details carry the reasons/gaps.
+      fitNode.innerHTML = `<strong>${isNicole ? `적합도 ${fit.score} · ` : ''}${fitLabels[fit.status]}</strong>`;
     }
     const workplace = workplaceDisplay(job);
     const workplaceNode = node.querySelector('.workplace');
@@ -202,9 +177,6 @@ function render() {
       job.category
     ].filter(Boolean);
     node.querySelector('.meta').innerHTML = meta.map((v) => `<span>${escapeHtml(v)}</span>`).join('');
-    node.querySelector('.description').textContent = job.description || '상세 설명 없음';
-    const tagValues = [...new Set([...(state.newIds.has(job.id) ? ['신규'] : []), ...(job.duplicateCount > 1 ? [`중복 ${job.duplicateCount}개 통합`] : []), ...(job.fitWarning ? [friendlyUiText(job.fitWarning)] : []), ...(job.matchedKeywords || []), ...(job.tags || [])])].slice(0, 6);
-    node.querySelector('.tags').innerHTML = tagValues.map((v) => `<span class="tag">${escapeHtml(v)}</span>`).join('');
     node.querySelector('.posted').textContent = [job.postedAt ? `게시일 ${isoDay(job.postedAt)}` : '게시일 미표시', formatDeadline(job)].filter(Boolean).join(' · ');
     const apply = node.querySelector('.apply');
     apply.href = job.url;
@@ -221,7 +193,6 @@ function render() {
     favorite.setAttribute('aria-label', state.favorites.has(job.id) ? `${job.title} 관심 해제` : `${job.title} 관심 등록`);
     favorite.classList.toggle('active', state.favorites.has(job.id));
     favorite.addEventListener('click', () => {
-      disarmSeen();
       state.newIds.delete(job.id);
       state.favorites.has(job.id) ? state.favorites.delete(job.id) : state.favorites.add(job.id);
       if (state.favorites.has(job.id)) snapshotJob(job.id);
@@ -232,7 +203,6 @@ function render() {
     jobState.value = state.jobStates[job.id] || '';
     jobState.setAttribute('aria-label', `${job.title} 지원 상태`);
     jobState.addEventListener('change', () => {
-      disarmSeen();
       setJobState(job.id, jobState.value);
     });
 
@@ -241,17 +211,25 @@ function render() {
       dismiss.textContent = '↶';
       dismiss.title = '숨김 해제';
       dismiss.setAttribute('aria-label', `${job.title} 숨김 해제`);
-      dismiss.addEventListener('click', () => { disarmSeen(); setHidden(job.id, false); });
+      dismiss.addEventListener('click', () => { setHidden(job.id, false); });
     } else {
       dismiss.textContent = '×';
       dismiss.title = '숨기기';
       dismiss.setAttribute('aria-label', `${job.title} 숨기기`);
-      dismiss.addEventListener('click', () => { disarmSeen(); hideWithUndo(job); });
+      dismiss.addEventListener('click', () => { hideWithUndo(job); });
     }
-    node.querySelector('.details').addEventListener('click', () => {
-      disarmSeen();
-      openDetails(job);
-    });
+    node.querySelector('.details').addEventListener('click', () => { openDetails(job); });
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', async () => {
+        const hadFocus = document.activeElement === confirmBtn;
+        await markSeen();
+        if (hadFocus) {
+          // Persisting re-renders the list, so re-find the card before focusing.
+          const cardSelector = `.job-card[data-job-id="${CSS.escape(String(job.id))}"]`;
+          (document.querySelector(`${cardSelector} .details`) || $('resultCount')).focus({ preventScroll: true });
+        }
+      });
+    }
     decorateCard?.(node, job);
     container.appendChild(node);
   }
