@@ -99,7 +99,7 @@ function normalizeJob(raw) {
       : localPreferredConditions(fullDescription);
     job.compensationNotes = Array.isArray(raw.compensationNotes)
       ? [...new Set(raw.compensationNotes.map(text).filter(Boolean))].slice(0, 4)
-      : localCompensationNotes(fullDescription, job.title);
+      : localCompensationNotes(fullDescription, job.title, job.salaryInfo?.confidence === 'parsed' && Number.isFinite(job.salaryInfo?.min) ? job.salaryInfo.display : '');
   } else {
     job.workSchedule = '';
     job.workPeriod = '';

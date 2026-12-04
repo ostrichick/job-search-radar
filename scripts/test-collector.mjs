@@ -134,6 +134,44 @@ assert.equal(koreanAnnualMinimum.min, 30000000);
 assert.equal(koreanAnnualMinimum.qualifier, 'minimum');
 assert.equal(koreanAnnualMinimum.display, '최소 ₩30,000,000/년');
 
+const koreanSpacedMonthly = extractSalary('', '급 여 : 월 2,333,000원(세전) + 중식제공');
+assert.equal(koreanSpacedMonthly.currency, 'KRW');
+assert.equal(koreanSpacedMonthly.min, 2333000);
+assert.equal(koreanSpacedMonthly.period, 'month');
+assert.equal(koreanSpacedMonthly.display, '₩2,333,000/월');
+
+const koreanSpacedContext = extractSalary('', '보 수 : 월 140만원');
+assert.equal(koreanSpacedContext.min, 1400000);
+assert.equal(koreanSpacedContext.period, 'month');
+
+const koreanRangeSharedUnit = extractSalary('', '급여 월 250~300만원');
+assert.equal(koreanRangeSharedUnit.min, 2500000);
+assert.equal(koreanRangeSharedUnit.max, 3000000);
+assert.equal(koreanRangeSharedUnit.display, '₩2,500,000–₩3,000,000/월');
+
+const koreanRangeRepeatedUnit = extractSalary('', '급여 월 250만원~300만원');
+assert.equal(koreanRangeRepeatedUnit.min, 2500000);
+assert.equal(koreanRangeRepeatedUnit.max, 3000000);
+
+const koreanRangeMinimum = extractSalary('', '급여 월 250만원 이상');
+assert.equal(koreanRangeMinimum.min, 2500000);
+assert.equal(koreanRangeMinimum.qualifier, 'minimum');
+
+const koreanMonthlyKeywordRange = extractSalary('', '월급 250~300만원');
+assert.equal(koreanMonthlyKeywordRange.min, 2500000);
+assert.equal(koreanMonthlyKeywordRange.max, 3000000);
+
+assert.equal(extractSalary('', '월 20만원 식대 지원').confidence, 'none');
+assert.equal(extractSalary('', '성과급 월 30만원').confidence, 'none');
+assert.equal(extractSalary('', '교통비 월 10만원 지급').confidence, 'none');
+assert.equal(extractSalary('', '급여 월 1회 지급(매월 10일)').confidence, 'none');
+assert.equal(extractSalary('', '휴대폰요금(월55,000원)').confidence, 'none');
+assert.equal(extractSalary('', '근무일수 월 26일').confidence, 'none');
+assert.equal(extractSalary('', '성과급 월 50만원').confidence, 'none');
+assert.equal(extractSalary('', '유지보수 월 30만원').confidence, 'none');
+assert.equal(extractSalary('', '급여 월 233만원 + 식대 월 20만원').min, 2330000);
+assert.equal(extractSalary('', '급여 면접 후 결정').confidence, 'none');
+
 const decimal = extractSalary('', 'Rate: 22.95 USD/hour');
 assert.equal(decimal.min, 22.95);
 assert.equal(decimal.display, '$22.95/시간');
@@ -815,6 +853,9 @@ assert.deepEqual(
   ['생산직 기본급여 약222만원,잔업/특근 포함 250~300만원', '지게차 시급 13,000원']
 );
 assert.deepEqual(localCompensationNotes('급여 시급 11,465원 (면접 후 결정)'), ['급여 면접 후 결정']);
+assert.deepEqual(localCompensationNotes('급여 시급 11,465원 (면접 후 결정)', '', '₩11,465/시간'), ['급여 면접 후 결정']);
+assert.deepEqual(localCompensationNotes('급여 면접 후 결정', '', '₩2,500,000/월'), []);
+assert.deepEqual(localCompensationNotes('급여 월 250만원, 경력에 따라 협의 가능', '', '₩2,500,000/월'), ['급여 추가 협의 가능']);
 
 const saraminListFixture = `<!doctype html><html><body>
   <div id="rec-55201442" class="list_item effect"><div class="box_item">

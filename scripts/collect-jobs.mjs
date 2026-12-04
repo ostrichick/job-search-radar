@@ -676,24 +676,54 @@ function salaryContext(rawValue, description) {
   return inline?.[0] || '';
 }
 
+function koreanSalaryMatch(value) {
+  const plain = text(value);
+  if (!plain) return null;
+  const amount = '(\\d[\\d,]*(?:\\.\\d+)?)';
+  const payLabel = '(?:급\\s*여|(?<![가-힣])보\\s*수)';
+  const rangeTail = `\\s*(?:[-~–—]|부터|~)\\s*${amount}\\s*(만)?\\s*원`;
+  const qualifier = '\\s*(이상|이하)?';
+  // "급 여 : 월 2,333,000원" — a bare "월" is only salary when it follows
+  // 급여/보수; otherwise it would match perks such as "식대 월 20만원".
+  const withUnit = plain.match(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`))
+    || plain.match(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*(만)?\\s*원(?:${rangeTail})?${qualifier}`));
+  if (withUnit) {
+    return {
+      period: withUnit[1], first: withUnit[2], firstMan: withUnit[3],
+      second: withUnit[4], secondMan: withUnit[5], qualifier: withUnit[6] || '',
+      raw: withUnit[0]
+    };
+  }
+  const withoutFirstUnit = plain.match(new RegExp(`${payLabel}\\s*[:：]?\\s*(시급|일급|주급|월급|연봉|월)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`))
+    || plain.match(new RegExp(`(시급|일급|주급|월급|연봉)\\s*[:：]?\\s*${amount}\\s*[-~–—]\\s*${amount}\\s*(만)?\\s*원${qualifier}`));
+  if (withoutFirstUnit) {
+    return {
+      period: withoutFirstUnit[1], first: withoutFirstUnit[2], firstMan: withoutFirstUnit[4],
+      second: withoutFirstUnit[3], secondMan: withoutFirstUnit[4],
+      qualifier: withoutFirstUnit[5] || '', raw: withoutFirstUnit[0]
+    };
+  }
+  return null;
+}
+
 function extractSalary(rawValue, description = '') {
   const koreanPayText = text([rawValue, description].filter(Boolean).join(' '));
-  const koreanPay = koreanPayText.match(/(?:급여\s*:?\s*)?(시급|일급|주급|월급|연봉)\s*:?\s*(\d[\d,]*(?:\.\d+)?)\s*(만)?\s*원(?:\s*(?:[-~–—]|부터|~)\s*(\d[\d,]*(?:\.\d+)?)\s*(만)?\s*원)?\s*(이상|이하)?/);
+  const koreanPay = koreanSalaryMatch(koreanPayText);
   if (koreanPay) {
-    const min = parseAmount(koreanPay[2]) * (koreanPay[3] ? 10000 : 1);
-    const secondRaw = parseAmount(koreanPay[4]);
-    const second = Number.isFinite(secondRaw) ? secondRaw * (koreanPay[5] ? 10000 : 1) : null;
+    const min = parseAmount(koreanPay.first) * (koreanPay.firstMan ? 10000 : 1);
+    const secondRaw = parseAmount(koreanPay.second);
+    const second = Number.isFinite(secondRaw) ? secondRaw * (koreanPay.secondMan ? 10000 : 1) : null;
     const max = Number.isFinite(second) ? Math.max(min, second) : min;
     const low = Number.isFinite(second) ? Math.min(min, second) : min;
-    const period = ({ 시급: 'hour', 일급: 'day', 주급: 'week', 월급: 'month', 연봉: 'year' })[koreanPay[1]];
+    const period = ({ 시급: 'hour', 일급: 'day', 주급: 'week', 월급: 'month', 월: 'month', 연봉: 'year' })[koreanPay.period];
     const symbol = '₩';
     const fmt = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
     const range = max !== low ? `${symbol}${fmt(low)}–${symbol}${fmt(max)}` : `${symbol}${fmt(low)}`;
-    const qualifier = koreanPay[6] === '이상' ? 'minimum' : koreanPay[6] === '이하' ? 'maximum' : '';
+    const qualifier = koreanPay.qualifier === '이상' ? 'minimum' : koreanPay.qualifier === '이하' ? 'maximum' : '';
     const qualifierLabel = qualifier === 'minimum' ? '최소 ' : qualifier === 'maximum' ? '최대 ' : '';
     const display = `${qualifierLabel}${range}${({ hour: '/시간', day: '/일', week: '/주', month: '/월', year: '/년' })[period]}`;
     return {
-      raw: koreanPay[0],
+      raw: koreanPay.raw,
       display,
       currency: 'KRW',
       min: low,
@@ -1884,15 +1914,18 @@ function localSalaryContext(value) {
   return text(plain.match(/(?:급여|급여조건)\s*[:：]?\s*(.{1,120}?)(?=\s+(?:근무기간|근무요일|근무시간|근무일시|근무지역|업직종|고용형태|복리후생|우대(?:사항|조건)|모집조건|모집마감|지원자격|학력|경력|접수기간)\s*[:：]?|$)/)?.[1]);
 }
 
-function localCompensationNotes(value, title = '') {
+function localCompensationNotes(value, title = '', resolvedSalary = '') {
   const plain = `${text(title)} ${text(value)}`;
   const notes = [];
   const productionPay = plain.match(/생산직\s*급여\s*[:：]?\s*(기본급(?:여)?\s*약?\s*[0-9,.]+\s*만원[^,.;]{0,35},?\s*잔업\/특근\s*포함\s*[0-9,.]+\s*[~～\-–—]\s*[0-9,.]+\s*만원)/)?.[1] || '';
   if (productionPay) notes.push(`생산직 ${text(productionPay)}`);
   const forkliftPay = plain.match(/지게차\s*시급\s*[:：]?\s*([0-9][0-9,]*\s*원)/)?.[1] || '';
   if (forkliftPay) notes.push(`지게차 시급 ${text(forkliftPay)}`);
-  if (/면접\s*후\s*결정/.test(plain)) notes.push('급여 면접 후 결정');
-  else if (/급여[^\n.;]{0,35}(?:협의|면접\s*시\s*추가협의)|(?:면접\s*시\s*)?급여\s*협의/.test(plain)) notes.push('급여 추가 협의 가능');
+  const settledAt = plain.search(/면접\s*후\s*결정/);
+  const settledNearAmount = settledAt >= 0 && /\d[\d,.]*\s*(?:만\s*)?원/.test(plain.slice(Math.max(0, settledAt - 45), settledAt));
+  if (settledAt >= 0) {
+    if (!resolvedSalary || settledNearAmount) notes.push('급여 면접 후 결정');
+  } else if (/급여[^\n.;]{0,35}(?:협의|면접\s*시\s*추가협의)|(?:면접\s*시\s*)?급여\s*협의/.test(plain)) notes.push('급여 추가 협의 가능');
   if (/주휴수당/.test(plain)) notes.push('주휴수당');
   if (/식비\s*\(식사\)\s*지원|(?:조식|중식|석식)\s*제공/.test(plain)) notes.push('식사 지원');
   if (/성과급/.test(plain)) notes.push('성과급');
@@ -2167,6 +2200,11 @@ function structuredLocalBoardCandidate(source, sourcePostingId, url, html, listH
   const description = htmlPlainText(posting.description || '') || text(listHint?.title);
   const title = text(decodeHtml(posting.title || listHint?.title));
   const remote = /재택근무|재택\b|원격근무|원격\b/.test(title + ' ' + description);
+  const salary = source === '사람인'
+    ? text(posting?._salaryRaw)
+    : localPlatformSalary(source, posting, plainText) || text(listHint?.salaryRaw);
+  const bodySalary = extractSalary('', plainText);
+  const resolvedSalary = salary || (bodySalary.confidence === 'parsed' && Number.isFinite(bodySalary.min) ? bodySalary.display : '');
   const candidate = {
     id: source.toLowerCase() + ':' + sourcePostingId,
     sourcePostingId,
@@ -2179,9 +2217,7 @@ function structuredLocalBoardCandidate(source, sourcePostingId, url, html, listH
     remote,
     workplaceMode: remote ? 'remote' : 'onsite',
     type: schemaEmploymentType(posting.employmentType),
-    salary: source === '사람인'
-      ? text(posting?._salaryRaw)
-      : localPlatformSalary(source, posting, plainText) || text(listHint?.salaryRaw),
+    salary,
     salaryProvenance: 'source_structured',
     url,
     postedAt: posting.datePosted || (listHint?.postedAt && !Number.isNaN(Date.parse(listHint.postedAt)) ? listHint.postedAt : null),
@@ -2207,7 +2243,7 @@ function structuredLocalBoardCandidate(source, sourcePostingId, url, html, listH
       : localPreferredConditions(decisionText),
     compensationNotes: localCompensationNotes(source === '사람인'
       ? `${decisionText} 급여 ${text(posting?._salaryContext)}`
-      : `${description} ${albamonDetailText} 급여 ${localSalaryContext(plainText)}`, title),
+      : `${description} ${albamonDetailText} 급여 ${localSalaryContext(plainText)}`, title, resolvedSalary),
     mandatoryQualification: localMandatoryQualification(decisionText),
     deadlineCloseOnHire
   };
