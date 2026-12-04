@@ -70,6 +70,10 @@ async function useFeed(page, data = feed(DEFAULT_JOBS)) {
 }
 
 async function storedHidden(page) {
+  return (await storedHiddenState(page)).hiddenIds.sort();
+}
+
+async function storedHiddenState(page) {
   return page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('job-search-radar', 1);
@@ -77,11 +81,15 @@ async function storedHidden(page) {
       req.onerror = () => reject(req.error);
     });
     try {
-      return await new Promise((resolve, reject) => {
+      const record = await new Promise((resolve, reject) => {
         const req = db.transaction('state').objectStore('state').get('current');
-        req.onsuccess = () => resolve(JSON.parse(req.result?.values?.jobHidden || '[]').sort());
+        req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
+      return {
+        hiddenIds: JSON.parse(record?.values?.jobHidden || '[]'),
+        hiddenReasons: JSON.parse(record?.values?.jobHiddenReasons || '{}')
+      };
     } finally { db.close(); }
   });
 }
@@ -90,14 +98,15 @@ async function openFilterToHidden(page) {
   await page.selectOption('#statusFilter', 'hidden');
 }
 
+// The share UI is intentionally gone, so tests build the same link payload
+// directly from the sender's stored hidden state.
 async function makeSyncLink(page) {
-  if (await page.locator('#syncSharePanel').isHidden()) await page.locator('#toggleSyncShare').click();
-  await page.locator('#createSyncLinkBtn').click();
-  const field = page.locator('#syncLinkField');
-  // Encoding is async (CompressionStream), so wait for the finished link.
-  await expect(field).toBeVisible();
-  await expect.poll(async () => (await field.inputValue()).length).toBeGreaterThan(0);
-  return field.inputValue();
+  const { hiddenIds, hiddenReasons } = await storedHiddenState(page);
+  const encoded = await encodeFor(page, {
+    schema: 'job-search-radar-hidden-sync', version: 1, profile: 'munseong',
+    exportedAt: new Date().toISOString(), hiddenIds, hiddenReasons
+  });
+  return `${new URL(page.url()).origin}/munseong/#sync=${encoded}`;
 }
 // Directly encode a payload the way the app does, so tests can inject
 // malformed or cross-profile links without duplicating the codec.
@@ -121,6 +130,8 @@ test('PC에서 숨긴 공고를 링크로 다른 기기에 전달한다', async 
   await useFeed(senderPage);
   await senderPage.goto('/munseong/');
   await expect(senderPage.locator('.job-card')).toHaveCount(3);
+  await expect(senderPage.locator('#toggleSyncShare')).toHaveCount(0);
+  await expect(senderPage.locator('#syncSharePanel')).toHaveCount(0);
 
   await senderPage.locator('.job-card').filter({ hasText: 'Alpha' }).locator('.dismiss').click();
   await expect.poll(() => storedHidden(senderPage)).toEqual(['job:alpha']);
@@ -384,28 +395,6 @@ test('두 탭이 서로 다른 링크를 적용하면 나중에 적용한 링크
   await context.close();
 });
 
-test('URL 길이 상한을 넘는 링크는 만들지 않고 안내한다', async ({ page }) => {
-  await useFeed(page);
-  // High-entropy ids survive compression, so the encoded URL really does grow
-  // past 8000 characters while the payload stays under the 64 KiB JSON cap.
-  await page.addInitScript(() => {
-    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    const many = Array.from({ length: 60 }, (_, index) => {
-      const bytes = crypto.getRandomValues(new Uint8Array(190));
-      let suffix = '';
-      for (const byte of bytes) suffix += alphabet[byte % 36];
-      return `job:${index}-${suffix}`;
-    });
-    localStorage.setItem('jobHidden', JSON.stringify(many));
-  });
-  await page.goto('/munseong/');
-  await page.locator('#toggleSyncShare').click();
-  await page.locator('#createSyncLinkBtn').click();
-  await expect(page.locator('#toast')).toContainText('링크가 너무 깁니다');
-  // The panel stays open so the user sees the message next to the button.
-  await expect(page.locator('#syncLinkField')).toHaveValue('');
-});
-
 test('64 KiB를 넘는 압축 해제 결과는 거부한다', async ({ page }) => {
   await useFeed(page);
   await page.goto('/munseong/');
@@ -435,31 +424,6 @@ test('수신 측도 8,000자를 넘는 링크를 디코딩 없이 거부하고 f
   await expect(page.locator('#syncPanel')).toBeHidden();
   expect(page.url()).not.toContain('#sync=');
   expect(await storedHidden(page)).toEqual([]);
-});
-
-test('숨긴 공고가 500개를 넘으면 잘라내지 않고 링크 생성을 거부한다', async ({ page }) => {
-  await useFeed(page);
-  await page.addInitScript(() => {
-    const many = Array.from({ length: 501 }, (_, index) => `job:hidden-${index}`);
-    localStorage.setItem('jobHidden', JSON.stringify(many));
-  });
-  await page.goto('/munseong/');
-  await page.locator('#toggleSyncShare').click();
-  await page.locator('#createSyncLinkBtn').click();
-  await expect(page.locator('#toast')).toContainText('숨긴 공고가 너무 많아');
-  await expect(page.locator('#syncLinkField')).toBeHidden();
-});
-
-test('링크로 표현할 수 없는 ID가 있으면 일부만 담은 링크를 만들지 않는다', async ({ page }) => {
-  await useFeed(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('jobHidden', JSON.stringify(['job:alpha', `job:${'z'.repeat(220)}`]));
-  });
-  await page.goto('/munseong/');
-  await page.locator('#toggleSyncShare').click();
-  await page.locator('#createSyncLinkBtn').click();
-  await expect(page.locator('#toast')).toContainText('링크를 만들지 못했습니다');
-  await expect(page.locator('#syncLinkField')).toBeHidden();
 });
 
 test('경로·쿼리까지 포함한 전체 URL이 상한을 넘으면 수신 측이 거부한다', async ({ page }) => {

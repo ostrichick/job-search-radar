@@ -11,7 +11,7 @@ import { createManualJobRules } from './manual-job.js';
 import { createStateStorage } from './state-storage.js';
 import { createFeedClient } from './feed-client.js';
 import { validateBackup, validatePublicFeed, httpUrl } from './backup-rules.js';
-import { buildHiddenPayload, encodeHiddenPayload, decodeHiddenPayload, syncUrlFor, readSyncFragment, fingerprintHidden, MAX_URL_LENGTH } from './sync-link.js';
+import { decodeHiddenPayload, readSyncFragment, fingerprintHidden, MAX_URL_LENGTH } from './sync-link.js';
 import { getProfile } from './profiles.js';
 import { classifyWorkplace, evaluateProfileFit } from './profile-fit.js';
 const profile = getProfile(document.documentElement.dataset.profile);
@@ -1559,51 +1559,11 @@ function mergeArraySet(target, values) {
   for (const value of values) if (typeof value === 'string') target.add(value);
 }
 
-// --- Hidden-state sync link -------------------------------------------------
-// A link transfer carries only the hidden list, never filters, saved searches
-// or manual jobs, and applying it is an explicit, previewed replacement.
+// --- Hidden-state sync link (receive only) ----------------------------------
+// Older exported links can still be opened and previewed. This app no longer
+// creates share links; the hidden list stays local to the browser.
 
 const syncState = { pending: null, applying: false };
-
-function syncPayloadFromState() {
-  return buildHiddenPayload({
-    profile: profile.id,
-    hiddenIds: [...state.hiddenIds],
-    hiddenReasons: state.hiddenReasons
-  });
-}
-
-async function createSyncLink() {
-  const button = $('createSyncLinkBtn');
-  const idleLabel = button.textContent;
-  const field = $('syncLinkField');
-  button.disabled = true;
-  button.textContent = '만드는 중…';
-  // Hide the field while generating so an empty or stale value is never shown.
-  field.hidden = true;
-  field.value = '';
-  try {
-    const url = syncUrlFor(location.href.split('#')[0], await encodeHiddenPayload(syncPayloadFromState()));
-    if (url.length > MAX_URL_LENGTH) {
-      showToast(`링크가 너무 깁니다(${url.length}자). 상태 백업 파일을 사용해 주세요.`, { timeout: 5000 });
-      return;
-    }
-    field.value = url;
-    field.hidden = false;
-    field.focus();
-    field.select();
-    try { await navigator.clipboard.writeText(url); showToast('동기화 링크를 복사했습니다. 다른 기기에서 여세요.', { timeout: 5000 }); }
-    catch { showToast('링크를 만들었습니다. 입력란에서 복사해 주세요.', { timeout: 5000 }); }
-  } catch (error) {
-    const tooMany = /too many hidden ids/.test(error.message);
-    showToast(tooMany
-      ? '숨긴 공고가 너무 많아 링크로 옮길 수 없습니다. 상태 백업 파일을 사용해 주세요.'
-      : `링크를 만들지 못했습니다: ${error.message}`, { timeout: 6000 });
-  } finally {
-    button.disabled = false;
-    button.textContent = idleLabel;
-  }
-}
 
 function previewHiddenDiff(payload, localIds, localReasons) {
   const remoteIds = new Set(payload.hiddenIds);
@@ -2221,14 +2181,6 @@ $('addJobBtn').addEventListener('click', () => dialog.showModal());
 $('closeDialog').addEventListener('click', () => dialog.close());
 $('cancelDialog').addEventListener('click', () => dialog.close());
 $('exportStateBtn').addEventListener('click', exportState);
-$('toggleSyncShare').addEventListener('click', () => {
-  const panel = $('syncSharePanel');
-  const expanded = panel.hidden;
-  panel.hidden = !expanded;
-  $('toggleSyncShare').setAttribute('aria-expanded', String(expanded));
-  if (expanded) $('createSyncLinkBtn').focus();
-});
-$('createSyncLinkBtn').addEventListener('click', createSyncLink);
 $('syncPanelApply').addEventListener('click', applyPendingHiddenSync);
 $('syncPanelCancel').addEventListener('click', cancelPendingHiddenSync);
 $('importStateBtn').addEventListener('click', () => $('importStateFile').click());

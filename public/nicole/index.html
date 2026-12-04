@@ -276,15 +276,8 @@
       </div>
       <div class="result-actions">
         <button id="showAllActive" class="button compact secondary-light" type="button" hidden>Show active jobs excluding hidden</button>
-        <button id="toggleSyncShare" class="button compact secondary-light" type="button" aria-expanded="false" aria-controls="syncSharePanel">Hidden-list sync</button>
         <p class="source-note">Clicking Mark reviewed, opening details, or visiting the source marks it seen.</p>
       </div>
-    </section>
-    <section id="syncSharePanel" role="region" aria-labelledby="syncShareTitle" class="panel sync-panel" hidden>
-      <h2 id="syncShareTitle">Hidden-list sync link</h2>
-      <p class="source-note">Open this link on another device to transfer the hidden list. It contains <strong>hidden job ids and reasons</strong>, so do not post it publicly. Re-create the link to capture the latest state.</p>
-      <button id="createSyncLinkBtn" class="button secondary" type="button">Create link</button>
-      <input id="syncLinkField" type="text" readonly aria-label="Sync link">
     </section>
     <section id="sourceHealth" class="source-health" hidden aria-live="polite"></section>
     <details id="collectionCoverage" class="collection-coverage" hidden>
