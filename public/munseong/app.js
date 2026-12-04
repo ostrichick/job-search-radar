@@ -1301,6 +1301,13 @@ async function openDetails(job) {
     $('detailsDistanceValue').textContent = distance.value;
     $('detailsDistanceNote').textContent = distance.note;
   }
+  const nicoleEligibility = job.eligibilityCode === 'restricted'
+    ? { label: 'Location restrictions apply', className: 'restricted' }
+    : job.eligibilityStatus === 'possible' && job.eligibilityCode !== 'restricted'
+      ? { label: 'Korea eligibility possible · verify', className: 'eligible' }
+      : { label: 'Work eligibility unverified', className: 'unknown' };
+  const detailEligibilityLabel = isNicole ? nicoleEligibility.label : eligibilityDisplayLabel(job);
+  const detailEligibilityClass = isNicole ? nicoleEligibility.className : qualityClass('eligibility', job.eligibilityCode);
   $('detailsMeta').innerHTML = [
     jobMarketScopes(job).includes('domestic') ? workplaceModeLabel(job) : '',
     job.type,
@@ -1310,13 +1317,13 @@ async function openDetails(job) {
     job.education ? `학력 ${job.education}` : '',
     (job.preferredConditions || []).length ? `우대 ${job.preferredConditions.slice(0, 3).join(', ')}` : '',
     formatDeadline(job),
-    eligibilityDisplayLabel(job),
+    detailEligibilityLabel,
     job.category
   ].filter(Boolean).map((v) => `<span>${escapeHtml(v)}</span>`).join('');
   const payment = effectivePaymentEvidence(job);
   $('detailsTrust').innerHTML = [
     `<span class="${qualityClass('listing', job.listingStatus)}">${escapeHtml(listingDisplayLabel(job))}</span>`,
-    `<span class="${qualityClass('eligibility', job.eligibilityCode)}">${escapeHtml(eligibilityDisplayLabel(job))}</span>`,
+    `<span class="${detailEligibilityClass}">${escapeHtml(detailEligibilityLabel)}</span>`,
     `<span class="${qualityClass('trust', job.sourceKind)}">${escapeHtml(job.sourceTrustLabel || job.source)}</span>`,
     `<span class="${qualityClass('payment', payment.state)}">${escapeHtml(payment.label || job.paymentLabel || '지급 근거 확인 필요')}</span>`,
     `<span class="${qualityClass('requirements', job.requirementsStatus || 'clear')}">${escapeHtml(requirementsDisplayLabel(job))}</span>`,

@@ -351,6 +351,18 @@ test('Nicole cards are marked reviewed only with the button', async ({ page }) =
   await expect(card.locator('.confirm-seen')).toBeHidden();
 });
 
+test('Nicole details keep eligibility and verification labels English', async ({ page }) => {
+  await page.goto('/nicole/');
+  await page.locator('#jobs .details').first().click();
+  await expect(page.locator('#detailsMeta')).toContainText('Work eligibility unverified');
+  await expect(page.locator('#detailsMeta')).not.toContainText('한국에서 지원 가능성');
+  await expect(page.locator('#detailsTrust')).toContainText('Work eligibility unverified');
+  await expect(page.locator('#detailsTrust')).not.toContainText('한국에서 지원 가능성');
+  await expect(page.locator('#detailsTags')).toBeHidden();
+  await expect(page.locator('#detailsVerifiedAt')).toContainText(/last checked|verification time unknown/i);
+  await expect(page.locator('#detailsVerifiedAt')).not.toContainText('모집 출처 마지막 확인');
+});
+
 test('English interface has no remaining Korean outside listing data', async ({ page }) => {
   await page.goto('/nicole/');
   await expect(page.locator('#jobs .job-card')).toHaveCount(1);

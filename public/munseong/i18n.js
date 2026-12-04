@@ -353,6 +353,8 @@ const TEMPLATES = [
   [/^최초 발견 (.+)$/, 'First seen $1'],
   [/^최초 수집:? (.+)$/, 'First collected $1'],
   [/^마지막 수집:? (.+)$/, 'Last collected $1'],
+  [/^모집 출처 마지막 확인: (.+)$/, 'Listing source last checked: $1'],
+  [/^RSS 목록 마지막 확인: (.+)$/, 'RSS list last checked: $1'],
   [/^최근 출처 (.+)$/, 'Latest source $1'],
   [/^원문 수동 검토:? (.+)$/, 'Manual source review $1'],
   [/^재검토 기준 (.+)$/, 'Review by $1'],
