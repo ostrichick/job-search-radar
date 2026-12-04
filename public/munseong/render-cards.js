@@ -7,6 +7,7 @@ let renderWaiting = false;
 const isoDay = (raw) => {
   return raw ? formatDisplayDate(raw) || '미상' : '미상';
 };
+const compensationShown = (job) => Boolean(String(salarySummary(job)?.value || '').trim());
 function render() {
   if (storage.pending) {
     if (!renderWaiting) {
@@ -111,8 +112,11 @@ function render() {
     const eligibilityBadge = node.querySelector('.eligibility-badge');
     eligibilityBadge.textContent = eligibilityDisplayLabel(job);
     eligibilityBadge.className = `eligibility-badge ${qualityClass('eligibility', job.eligibilityCode)}`;
+    const isNicole = document.documentElement.dataset.profile === 'nicole';
     const paymentBadge = node.querySelector('.payment-badge');
     const payment = effectivePaymentEvidence(job);
+    // Most collected boards are not the payer; the badge only adds noise there.
+    paymentBadge.hidden = !isNicole && payment.state === 'not_applicable';
     paymentBadge.textContent = payment.label || job.paymentLabel || '지급 근거 확인 필요';
     paymentBadge.className = `payment-badge ${qualityClass('payment', payment.state)}`;
     paymentBadge.dataset.state = payment.state;
@@ -137,7 +141,14 @@ function render() {
     valueLine.hidden = !hasValueReasons;
     valueLine.textContent = `지금 볼 이유 · ${(job.applyValueReasons || []).slice(0, 3).map(friendlyUiText).join(' · ')}`;
     const unknownLine = node.querySelector('.decision-unknown');
-    unknownLine.textContent = `미확인 · ${(job.decisionUnknowns || []).slice(0, 3).map(friendlyUiText).join(' · ') || '주요 미확인 항목 없음'}`;
+    // Drop unknowns this card already shows in its own badge or box; the
+    // details view keeps the full list.
+    const shownElsewhere = isNicole ? new Set() : new Set([
+      listingBadge.textContent.trim() ? '고용주 공식 모집 상태' : '',
+      compensationShown(job) ? '급여·단가' : '',
+      eligibilityBadge.textContent.trim() ? '지원 가능 국가' : ''
+    ].filter(Boolean));
+    unknownLine.textContent = `미확인 · ${(job.decisionUnknowns || []).filter((item) => !shownElsewhere.has(item)).slice(0, 3).map(friendlyUiText).join(' · ') || '주요 미확인 항목 없음'}`;
     node.querySelector('.title').textContent = job.title;
     node.querySelector('.company').textContent = job.company;
     const fit = profileFit(job);
@@ -147,7 +158,9 @@ function render() {
       fitNode.hidden = false;
       fitNode.className = `profile-fit ${fit.status}`;
       fitNode.dataset.fitStatus = fit.status;
-      fitNode.innerHTML = `<strong>적합도 ${fit.score} · ${fitLabels[fit.status]}</strong>`
+      // Munseong cards keep one number (the review priority above); Nicole
+      // sorts by fit, so its fit number stays.
+      fitNode.innerHTML = `<strong>${isNicole ? `적합도 ${fit.score} · ` : ''}${fitLabels[fit.status]}</strong>`
         + (fit.reasons.length ? `<span> 적합 · ${fit.reasons.slice(0, 3).map(escapeHtml).join(' · ')}</span>` : '')
         + (fit.gaps.length ? `<span> 확인 · ${fit.gaps.slice(0, 3).map(escapeHtml).join(' · ')}</span>` : '');
     }
@@ -173,7 +186,6 @@ function render() {
       noteNode.textContent = distance.cardNote || '';
       noteNode.hidden = !distance.cardNote;
     }
-    const isNicole = document.documentElement.dataset.profile === 'nicole';
     const hiddenReasonNames = isNicole
       ? { not_relevant: 'Not relevant', location: 'Location or residency', requirements: 'Requirements', pay: 'Pay or terms', duplicate: 'Duplicate', other: 'Other' }
       : { not_relevant: '관심 직무 아님', location: '지역·거주 제한', requirements: '필수조건', pay: '보수·계약 조건', duplicate: '중복 공고', other: '기타' };

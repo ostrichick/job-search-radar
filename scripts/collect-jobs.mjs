@@ -53,7 +53,7 @@ const verificationHistoryLimit = 24;
 const sourceMetricHistoryLimit = 24;
 const verificationCheckpointMs = 7 * dayMs;
 const contentFingerprintVersion = 3;
-const recommendationPolicyVersion = 5;
+const recommendationPolicyVersion = 6;
 const recommendationProfile = getProfile('munseong');
 const defaultLocationReference = Object.freeze({
   id: 'kr-jeonbuk-jeonju-deokjin-sanjeong',
@@ -1713,7 +1713,13 @@ function scoreJob(job) {
   const bodyMatched = matched.filter((keyword) => !titleMatched.includes(keyword));
   const localBoard = localDomesticBoardSources.has(job.source);
   const publicInstitution = ['전주시 공공기관', '전북 공공기관', '전북대학교', '전주대학교'].includes(job.source);
-  const roleMatched = localBoard ? titleMatched : matched;
+  // On intermediary boards a body that only mentions the language (or the
+  // company's localization business) is not evidence of a target duty.
+  const genericBodyTerms = new Set(['korean', '한국어', 'localization']);
+  const genericBodyOnly = !localBoard && !titleMatched.length && bodyMatched.length > 0
+    && job.category === '기타' && ['job_board', 'aggregator'].includes(job.sourceKind)
+    && bodyMatched.every((keyword) => genericBodyTerms.has(keyword.toLowerCase()));
+  const roleMatched = localBoard ? titleMatched : genericBodyOnly ? [] : matched;
   const roleFitEvidence = roleMatched.length > 0
     || (!localBoard && job.category !== '기타');
   const roleFitBasis = roleMatched.length > 0
@@ -1753,7 +1759,9 @@ function scoreJob(job) {
     else if (ageDays !== null && ageDays > 14) score -= 3;
   }
   if (excluded) score -= 40;
-  if (!roleMatched.length && job.category === '기타') score = Math.min(score, 5);
+  // Generic-only matches stay in the feed as market candidates (score cap 15),
+  // so they are not capped into the <10 noise band that is dropped.
+  if (!roleMatched.length && !genericBodyOnly && job.category === '기타') score = Math.min(score, 5);
   if (!roleFitEvidence) score = Math.min(score, 15);
   return {
     score: Math.max(0, Math.min(100, score)),

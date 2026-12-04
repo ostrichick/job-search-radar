@@ -2389,6 +2389,44 @@ test('맞춤 적합도가 fail인 공고는 필터 없이 기본 목록에서 �
   await expect(page.locator('#fitFilter')).toHaveCount(0);
 });
 
+test('카드는 점수 하나만 보이고 카드에 이미 보이는 미확인 항목·비지급 배지를 줄인다', async ({ page }) => {
+  await useFeed(page, () => feed([
+    job({ id: 'card-board', title: 'Korean AI Data Reviewer', score: 80, paymentStatus: 'not_payer', paymentEvidenceState: 'not_applicable',
+      decisionUnknowns: ['고용주 공식 모집 상태', '급여·단가', '지원 가능 국가', '지급 평판 주의 신호'] }),
+    job({ id: 'card-payer', title: 'Korean AI Data Rater', score: 70, paymentEvidenceState: 'caution_repeated', paymentEvidenceLabel: '반복 주의 신호',
+      paymentSignals: [{ type: 'review_aggregate', sentiment: 'caution', checkedAt: '2026-10-01', sourceDate: '2026-10-01' }] })
+  ]));
+  await page.goto('/munseong/');
+  const board = page.locator('.job-card[data-job-id="card-board"]');
+  await expect(board.locator('.score')).toContainText('검토 우선순위 80');
+  await expect(board.locator('.profile-fit')).not.toContainText(/적합도 \d/);
+  await expect(board.locator('.payment-badge')).toBeHidden();
+  await expect(board.locator('.decision-unknown')).toContainText('지급 평판 주의 신호');
+  await expect(board.locator('.decision-unknown')).not.toContainText('고용주 공식 모집 상태');
+  await expect(board.locator('.decision-unknown')).not.toContainText('급여·단가');
+  await expect(board.locator('.decision-unknown')).not.toContainText('지원 가능 국가');
+  await expect(page.locator('.job-card[data-job-id="card-payer"] .payment-badge')).toBeVisible();
+});
+
+test('마감 임박 순과 다단어 검색', async ({ page }) => {
+  const soon = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  const later = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  await useFeed(page, () => feed([
+    job({ id: 'dl-none', title: 'Korean Data Rater', score: 95 }),
+    job({ id: 'dl-later', title: 'Korean AI Tutor Reviewer', score: 90, deadlineType: 'fixed', deadlineDate: later }),
+    job({ id: 'dl-soon', title: 'Korean AI Data Reviewer', score: 40, deadlineType: 'fixed', deadlineDate: soon })
+  ]));
+  await page.goto('/munseong/');
+  await openAdvancedFilters(page);
+  await page.locator('#sort').selectOption('deadline');
+  await expect(page.locator('.job-card')).toHaveCount(3);
+  await expect(page.locator('.job-card').evaluateAll((cards) => cards.map((card) => card.dataset.jobId)))
+    .resolves.toEqual(['dl-soon', 'dl-later', 'dl-none']);
+  await page.locator('#query').fill('reviewer   tutor');
+  await expect(page.locator('.job-card')).toHaveCount(1);
+  await expect(page.locator('.job-card').first()).toHaveAttribute('data-job-id', 'dl-later');
+});
+
 test('전주시 공공기관 공고는 기본 국내 필터에서 보인다', async ({ page }) => {
   await useFeed(page, () => feed([job({
     id: 'public-institution', source: '전주시 공공기관', sourceKind: 'official_government',

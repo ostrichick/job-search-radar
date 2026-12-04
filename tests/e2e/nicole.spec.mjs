@@ -76,6 +76,8 @@ test('Nicole shared screen renders the shared app with her own feed and branding
   await expect(page.locator('#jobs .compensation-value').first()).toHaveText('Pay not listed');
   await expect(page.locator('#jobs .distance-summary').first()).toBeHidden();
   await expect(page.locator('#jobs .eligibility-badge').first()).toHaveText('Work eligibility unverified');
+  // Munseong-only card trims must not reach Nicole: she keeps the fit number.
+  await expect(page.locator('#jobs .profile-fit').first()).toContainText(/Fit \d+|적합도 \d+/);
   await expect(page.locator('#nicolePlatformLinks')).toContainText('KOWORK');
   await expect(page.locator('#nicoleHiddenManager')).toBeVisible();
   await expect(page.locator('#updatedAt')).toHaveText(/^Last checked \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}/);

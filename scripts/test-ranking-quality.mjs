@@ -115,4 +115,49 @@ assert.equal(isGermanLanguageJob({ title: 'German-speaking Marketing Coordinator
 assert.equal(isGermanLanguageJob({ title: 'Spanish / German Marketing', languageRequirements: 'Spanish or German preferred' }), false);
 assert.equal(isGermanLanguageJob({ title: 'Spanish Support', description: 'German language skills are optional.' }), false);
 assert.equal(isGermanLanguageJob({ title: 'Spanish Support', description: 'German preferred. Fluent German required for everyone.' }), true);
+{
+  // Deadline sort with a fixed clock: upcoming soonest, rolling, none/invalid, passed.
+  const now = Date.parse('2026-12-04T12:00:00+09:00');
+  const daysLeft = (job, at) => {
+    if (job.deadlineType !== 'fixed' || !job.deadlineDate) return null;
+    const closeAt = Date.parse(`${job.deadlineDate}T23:59:59+09:00`);
+    return Number.isFinite(closeAt) ? Math.ceil((closeAt - at) / 86400000) : null;
+  };
+  const jobs = [
+    make('passed', { deadlineType: 'fixed', deadlineDate: '2026-12-01', score: 90 }),
+    make('none', { score: 80 }),
+    make('invalid', { deadlineType: 'fixed', deadlineDate: '2026-13-40', score: 85 }),
+    make('rolling', { deadlineType: 'rolling', score: 70 }),
+    make('later', { deadlineType: 'fixed', deadlineDate: '2026-12-20', score: 95 }),
+    make('today', { deadlineType: 'fixed', deadlineDate: '2026-12-04', score: 10 }),
+    make('later-tie-low', { deadlineType: 'fixed', deadlineDate: '2026-12-20', score: 40 })
+  ];
+  const { filteredJobs } = createSortRules({
+    state: { jobs, reviewedIds: new Set(), marketTab: 'overseas_remote' },
+    currentFilterValues: () => ({ sort: 'deadline' }), matchingJobs: () => [...jobs],
+    distanceSummary: () => null, distanceSortBand: () => 0, deadlinePriority: () => 0,
+    deadlineDaysRemaining: daysLeft, salarySummary: () => ({ hasAmount: false, value: '금액 미공개' }),
+    profileFit: () => ({ score: 0 }), now: () => now
+  });
+  assert.deepEqual(filteredJobs().map((job) => job.id),
+    ['today', 'later', 'later-tie-low', 'rolling', 'invalid', 'none', 'passed'],
+    'deadline sort: soonest upcoming first, equal dates by score, then rolling, unknown/invalid (same tier, by score), passed');
+}
+{
+  // Multi-word search matches every term in any order; whitespace and case are ignored.
+  const { createFilterRules } = await import('../public/munseong/filter-rules.js');
+  const job = make('search', { title: 'Online Korean Tutor', company: 'Example Academy', marketScopes: ['overseas_remote'], eligibilityCode: 'worldwide' });
+  const other = make('search-other', { title: 'Korean Data Rater', company: 'Example', marketScopes: ['overseas_remote'], eligibilityCode: 'worldwide' });
+  const { matchingJobs } = createFilterRules({
+    state: { jobs: [job, other], jobStates: {}, hiddenIds: new Set(), reviewedIds: new Set(), favorites: new Set(), newIds: new Set(), marketTab: 'overseas_remote' },
+    currentFilterValues: () => ({}), jobMarketScopes: (j) => j.marketScopes, filterDefaults: { overseas_remote: { listingFilter: 'all', includeAllFits: 'true', statusFilter: 'all' } },
+    salaryLabel: () => '', domesticLocalityMatches: () => true, compensationMatches: () => true,
+    paymentEvidenceState: () => 'unknown', roleFitEvidenceFor: () => true, profileFit: () => ({ status: 'high' })
+  });
+  const ids = (query) => matchingJobs({ values: { query } }).map((item) => item.id);
+  assert.deepEqual(ids('tutor korean'), ['search']);
+  assert.deepEqual(ids('  KOREAN    tutor  '), ['search']);
+  assert.deepEqual(ids('korean'), ['search', 'search-other']);
+  assert.deepEqual(ids('korean nurse'), []);
+}
 console.log('ranking and hard-gate counterexamples passed');

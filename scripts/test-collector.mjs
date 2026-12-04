@@ -2789,6 +2789,79 @@ const copywriterRole = normalizeJob({
 });
 assert.ok(copywriterRole.score < 20, 'professional copywriting roles must not rank as recommendations');
 assert.match(copywriterRole.fitWarning, /카피라이팅/);
+const pluralCopywriterRole = normalizeJob({
+  ...base,
+  id: 'plural-copywriter-role',
+  source: 'Himalayas',
+  title: 'Freelance Synopsis Copywriters - Korean',
+  location: 'South Korea',
+  url: 'https://example.com/plural-copywriter-role',
+  description: 'We are seeking skilled, Korea based copywriters to craft TV show synopses.',
+  tags: ['Korean', 'Writing']
+});
+assert.ok(pluralCopywriterRole.score < 20, 'plural copywriter titles must get the same hard check as singular ones');
+assert.match(pluralCopywriterRole.fitWarning, /카피라이팅/);
+
+const codingEvaluationRole = normalizeJob({
+  ...base,
+  id: 'coding-evaluation-role',
+  source: 'Himalayas',
+  title: 'Multilingual AI Coding Evaluation Specialist - Korean',
+  location: 'South Korea',
+  url: 'https://example.com/coding-evaluation-role',
+  description: 'Translate English software engineering task briefs into Korean for AI coding agents.',
+  tags: ['Korean']
+});
+assert.ok(codingEvaluationRole.requirementChecks.some((item) => item.kind === 'routine' && /코딩 기술 배경/.test(item.label)),
+  'a coding evaluation title needs a routine technical-background check');
+assert.ok(!codingEvaluationRole.fitWarnings.some((label) => /코딩/.test(label)),
+  'a coding evaluation title is not a hard coding-specialist block');
+const codingSpecialistRole = normalizeJob({
+  ...base,
+  id: 'coding-specialist-role',
+  source: 'Himalayas',
+  title: 'Korean Coding Specialist',
+  location: 'South Korea',
+  url: 'https://example.com/coding-specialist-role',
+  description: 'Write and review code.',
+  tags: ['Korean']
+});
+assert.ok(!codingSpecialistRole.requirementChecks.some((item) => item.kind === 'routine' && /코딩 기술 배경/.test(item.label)),
+  'the routine coding check must not duplicate the hard coding-specialist warning');
+
+const equipmentFor = (id, description) => normalizeJob({
+  ...base, id, source: 'Himalayas', title: 'Korean AI Data Annotator', location: 'South Korea',
+  url: `https://example.com/${id}`, description, tags: ['Korean']
+}).requirementChecks.some((item) => /PC·노트북/.test(item.label));
+assert.equal(equipmentFor('equipment-must', 'You must have a computer with a stable internet connection.'), true);
+assert.equal(equipmentFor('equipment-access', 'Access to a computer is needed for the tasks.'), true);
+assert.equal(equipmentFor('equipment-mention', 'Our computer vision company builds models. Provide phone support for annotators.'), false,
+  'a bare computer/phone mention is not an equipment requirement');
+
+const genericBodyOnlyRole = normalizeJob({
+  ...base,
+  id: 'generic-body-only-role',
+  source: 'Himalayas',
+  title: 'Business Development Representative',
+  location: 'South Korea',
+  url: 'https://example.com/generic-body-only-role',
+  description: 'Grow our client base in the Korean market. We are a translation and localization company.',
+  tags: []
+});
+assert.equal(genericBodyOnlyRole.roleFitEvidence, false, 'a body that only mentions Korean or localization is not target-duty evidence');
+assert.ok(genericBodyOnlyRole.score >= 10 && genericBodyOnlyRole.score < 20,
+  'generic-only matches remain market candidates instead of being dropped as feed noise');
+const bodyDutyRole = normalizeJob({
+  ...base,
+  id: 'body-duty-role',
+  source: 'Himalayas',
+  title: 'Operation Intern',
+  location: 'South Korea',
+  url: 'https://example.com/body-duty-role',
+  description: 'Support Korean participants. Database & Data Annotation Management.',
+  tags: []
+});
+assert.equal(bodyDutyRole.roleFitEvidence, true, 'a target duty in the body keeps role-fit evidence');
 
 const accessibilityRole = normalizeJob({
   ...base,

@@ -1,11 +1,26 @@
 import { classifyWorkplace } from './profile-fit.js';
 
-export function createSortRules({ state, currentFilterValues, matchingJobs, distanceSummary, distanceSortBand, deadlinePriority, salarySummary, profileFit, isNicole = false }) {
+// Upcoming fixed deadlines first (soonest first), then rolling, then unknown
+// or invalid dates, then passed deadlines.
+export function deadlineSortKey(job, deadlineDaysRemaining, now = Date.now()) {
+  const days = deadlineDaysRemaining(job, now);
+  if (Number.isFinite(days)) return days >= 0 ? [0, days] : [3, -days];
+  return job.deadlineType === 'rolling' ? [1, 0] : [2, 0];
+}
+
+export function createSortRules({ state, currentFilterValues, matchingJobs, distanceSummary, distanceSortBand, deadlinePriority, deadlineDaysRemaining = () => null, salarySummary, profileFit, isNicole = false, now = () => Date.now() }) {
 function filteredJobs() {
   const values = currentFilterValues();
   let jobs = matchingJobs({ values });
   const sort = values.sort;
+  const sortNow = now();
   jobs.sort((a, b) => {
+    if (sort === 'deadline') {
+      const [aTier, aDays] = deadlineSortKey(a, deadlineDaysRemaining, sortNow);
+      const [bTier, bDays] = deadlineSortKey(b, deadlineDaysRemaining, sortNow);
+      if (aTier !== bTier) return aTier - bTier;
+      if (aDays !== bDays) return aDays - bDays;
+    }
     let exactDistanceDiff = 0;
     const reviewedIds = state.reviewedIdsAtLoad || state.reviewedIds;
     if (sort === 'newest') return (Date.parse(b.postedAt) || 0) - (Date.parse(a.postedAt) || 0);

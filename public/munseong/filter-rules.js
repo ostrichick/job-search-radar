@@ -52,7 +52,8 @@ function jobMatchesFilters(job, values = currentFilterValues(), { market = state
     if (!skipped.has('commuteFilter') && market === 'domestic' && !['', 'all'].includes(value('commuteFilter')) && (region.commuteClass || 'unknown') !== value('commuteFilter')) return false;
     if (market === 'overseas_remote' && (job.category === 'interpreting' || /live\s*interpret|video\s*interpret|remote\s*interpreter|실시간\s*통역/i.test(`${job.title || ''} ${job.description || ''}`))) return false;
   }
-  if (!skipped.has('query') && q && !haystack.includes(q)) return false;
+  // Every whitespace-separated term must appear, in any order.
+  if (!skipped.has('query') && q && !q.split(/\s+/).every((term) => haystack.includes(term))) return false;
   if (!skipped.has('source') && source && job.source !== source && !(job.sources || []).includes(source)) return false;
   if (!skipped.has('category') && category && job.category !== category) return false;
   if (market === 'overseas_remote' && !skipped.has('eligibility')) {

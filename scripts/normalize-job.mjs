@@ -282,7 +282,7 @@ function normalizeJob(raw) {
     fitWarnings.push('이미지 어노테이션·GenAI 워크플로우 실무 경험 요건 확인');
     job.score = Math.min(job.score, 19);
   }
-  if (/\b(?:copywriter|copywriting|content writer|marketing writer)\b/i.test(titleLower)) {
+  if (/\b(?:copywriters?|copywriting|content writers?|marketing writers?)\b/i.test(titleLower)) {
     fitWarnings.push('전문 카피라이팅·콘텐츠 작성 경력요건 확인');
     job.score = Math.min(job.score, 19);
   }
@@ -351,11 +351,18 @@ function normalizeJob(raw) {
   if (/\bverified korean language proficiency of c1 or c2\b|\bkorean\b[^.]{0,60}\bc1\s*(?:or|\/)\s*c2\b/i.test(fullDescription)) {
     routineRequirements.push('한국어 C1/C2 수준 확인');
   }
+  // A coding-agent evaluation project can still place non-developers (e.g. as
+  // translators), so a "coding" title is a routine check, not a hard block.
+  if (/\bcoding\b/.test(titleLower) && !job.fitWarnings.some((warning) => /코딩|개발/.test(warning))) {
+    routineRequirements.push('소프트웨어·코딩 기술 배경 확인');
+  }
   if (/\b(?:microphone|headset)\b/i.test(fullDescription)
     && !job.fitWarnings.some((warning) => /iOS|기기/.test(warning))) {
     routineRequirements.push('마이크·헤드셋 등 작업 장비 확인');
   }
-  if (/\b(?:laptop|personal computer|fast computer|computer|desktop|phone)\b/i.test(fullDescription)
+  // Only a stated equipment requirement counts; a bare mention ("computer
+  // vision", "phone support") is not a worker requirement.
+  if (/\b(?:must|need(?:s|ed)?|required?|requires|your own|own an?|have an?|access to an?|reliable|stable)\b[^.]{0,40}\b(?:laptop|personal computer|fast computer|computer|desktop|smartphone|mobile phone|phone)\b|\b(?:laptop|personal computer|computer|desktop|smartphone|phone)\b[^.]{0,30}\b(?:required|is a must|necessary|mandatory)\b/i.test(fullDescription)
     && !job.fitWarnings.some((warning) => /iOS|기기/.test(warning))) {
     routineRequirements.push('PC·노트북·휴대전화 등 작업 장비 확인');
   }
