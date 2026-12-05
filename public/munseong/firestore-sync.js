@@ -147,7 +147,16 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     async flush() { await pending; if (failure) throw failure; },
     async refresh() { /* live snapshot keeps state current */ },
     async recoveries() { return []; },
-    commit(mode = 'edit', options = {}) { return commit(mode, options); }
+    commit(mode = 'edit', options = {}) { return commit(mode, options); },
+    supportsDeviceImport: true,
+    async importDeviceState() {
+      if (failure || readOnlyReason) throw (failure || readOnlyReason);
+      const imported = initialize ? await initialize() : await readLegacyIndexedDb(dbName);
+      const result = await importLocalOnce(imported && typeof imported === 'object' ? imported : {});
+      try { globalThis.localStorage?.setItem(`jobRadarSyncImported:${profileId}`, String(Date.now())); } catch { /* ignore */ }
+      notify('change');
+      return result;
+    }
   };
 
   const notify = (kind) => { for (const fn of listeners) { try { fn(kind); } catch { /* ignore */ } } };
@@ -160,6 +169,23 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     values = { ...values, ...remote };
     base = structuredClone(values);
     return remote;
+  }
+
+  async function syncFromRemote({ allowQueued = false } = {}) {
+    if (failure || readOnlyReason) return;
+    if (!allowQueued && queued > 0) return;
+    try {
+      const snap = await fs.getDoc(roomRef);
+      if (!snap.exists()) return;
+      const nextRevision = Number(snap.data().revision || 0);
+      if (nextRevision <= revision) return;
+      const tracked = await fs.getDoc(trackedRef);
+      revision = nextRevision;
+      const incoming = valuesFromDocs(snap.data(), tracked.exists() ? tracked.data() : null);
+      values = { ...values, ...incoming };
+      base = structuredClone(values);
+      notify('change');
+    } catch { /* keep current state */ }
   }
 
   // One-time union import of this device's previous local state. The marker is
@@ -194,7 +220,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     if (failure || readOnlyReason) return Promise.reject(failure || readOnlyReason);
     const before = base;
     const after = structuredClone(values);
-    if (JSON.stringify(before) === JSON.stringify(after)) return pending;
+    if (mode !== 'replace-hidden' && JSON.stringify(before) === JSON.stringify(after)) return pending;
     base = after;
     queued += 1;
     const run = pending.then(async () => {
@@ -241,16 +267,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
         base = structuredClone(values);
       }
       // Apply a remote write that landed while this commit was in flight.
-      try {
-        const snap = await fs.getDoc(roomRef);
-        if (snap.exists() && Number(snap.data().revision || 0) > revision) {
-          const tracked = await fs.getDoc(trackedRef);
-          const incoming = valuesFromDocs(snap.data(), tracked.exists() ? tracked.data() : null);
-          revision = Number(snap.data().revision || 0);
-          values = { ...values, ...incoming };
-          base = structuredClone(values);
-        }
-      } catch { /* keep the committed state */ }
+      await syncFromRemote({ allowQueued: true });
       notify('change');
       return { applied: true };
     }).catch(async (error) => {
@@ -263,7 +280,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
       }
       notify('error');
       throw error;
-    }).finally(() => { queued -= 1; });
+    }).finally(() => { queued -= 1; if (queued === 0) syncFromRemote(); });
     pending = run.catch(() => {});
     return run;
   }
@@ -294,7 +311,10 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     const markerKey = `jobRadarSyncImported:${profileId}`;
     let marker = null;
     try { marker = globalThis.localStorage?.getItem(markerKey) || null; } catch { /* blocked */ }
-    if (!marker) {
+    // Only a never-initialised shared document imports automatically. Every
+    // later device imports its previous local state through the explicit
+    // "import this device's state" action, so a removed job is never revived.
+    if (!initialized && !marker) {
       const imported = initialize ? await initialize() : await readLegacyIndexedDb(dbName);
       if (imported && typeof imported === 'object' && hasAnyState(imported)) {
         await importLocalOnce(imported);

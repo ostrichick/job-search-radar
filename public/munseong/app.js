@@ -34,6 +34,21 @@ storage.subscribe?.((kind) => {
     showToast('저장에 실패했습니다. 최신 상태로 되돌렸습니다. 다시 시도해 주세요.', { timeout: 7000 });
   }
 });
+const deviceImportButton = document.getElementById('importDeviceStateBtn');
+if (storage.supportsDeviceImport && deviceImportButton) {
+  deviceImportButton.hidden = false;
+  deviceImportButton.addEventListener('click', async () => {
+    if (storage.readOnly) { showStorageStatus(); return; }
+    if (!window.confirm('이 브라우저에 남아 있는 예전 숨김·저장 상태를 공유 상태로 가져옵니다. 계속할까요?')) return;
+    try {
+      await storage.importDeviceState();
+      showToast('이 기기의 기존 상태를 공유 상태로 가져왔습니다.', { timeout: 6000 });
+      render();
+    } catch {
+      showToast('가져오기에 실패했습니다. 잠시 후 다시 시도해 주세요.', { timeout: 7000 });
+    }
+  });
+}
 import { mergeWorkflowState, reconcileNewIds } from './state-rules.js';
 import { hasRoleFitEvidence, isDefaultRecommendation as recommendationRule } from './recommendation-rules.js';
 
