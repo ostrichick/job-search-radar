@@ -307,6 +307,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     const remote = valuesFromDocs(room, trackedSnap.exists() ? trackedSnap.data() : null);
     values = { ...values, ...remote };
     base = structuredClone(remote);
+    const initialized = room.initialized === true;
 
     const markerKey = `jobRadarSyncImported:${profileId}`;
     let marker = null;
