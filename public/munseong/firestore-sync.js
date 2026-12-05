@@ -228,10 +228,22 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     values = { ...values, ...remote };
     base = structuredClone(remote);
     const initialized = room.initialized === true;
+    const hasRemoteState = (() => {
+      const parsed = valuesFromDocs(room, trackedDocSnap.exists() ? trackedDocSnap.data() : null);
+      const nonEmpty = (raw) => {
+        const value = json(raw, null);
+        return Array.isArray(value) ? value.length > 0 : Boolean(value && Object.keys(value).length);
+      };
+      return ['jobHidden', 'jobFavorites', 'reviewedJobIds', 'jobStates', 'trackedJobs', 'manualJobs']
+        .some((key) => nonEmpty(parsed[key]));
+    })();
 
-    if (!initialized) {
+    if (!initialized || !hasRemoteState) {
       const imported = initialize ? await initialize() : await readLegacyIndexedDb(dbName);
-      const merged = { ...remote, ...(imported || {}) };
+      const importedValues = imported && typeof imported === 'object' ? imported : {};
+      const merged = !initialized
+        ? { ...remote, ...importedValues }
+        : mergeStorageChanges(remote, {}, importedValues);
       for (const key of localOnlyKeys) if (Object.hasOwn(values, key)) merged[key] = values[key];
       const nextRevision = revision + 1;
       await writeRemote(merged, nextRevision, Number(trackedDocSnap.data()?.revision || 0) + 1);
