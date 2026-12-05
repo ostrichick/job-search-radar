@@ -28,7 +28,12 @@ const sourceForManual = nicoleModules?.[0].sourceForManual;
 const readOriginalNicoleState = nicoleModules?.[1].readOriginalNicoleState;
 const createNicoleUI = nicoleModules?.[2].createNicoleUI;
 const localizeNicoleUI = nicoleModules?.[3].localizeNicoleUI;
-const storage = await createStateStorage({ dbName: profile.dbName, initialize: isNicole ? readOriginalNicoleState : undefined });
+const storage = await createStateStorage({ dbName: profile.dbName, profileId: profile.id, initialize: isNicole ? readOriginalNicoleState : undefined });
+storage.subscribe?.((kind) => {
+  if (kind === 'error') {
+    showToast('저장에 실패했습니다. 최신 상태로 되돌렸습니다. 다시 시도해 주세요.', { timeout: 7000 });
+  }
+});
 import { mergeWorkflowState, reconcileNewIds } from './state-rules.js';
 import { hasRoleFitEvidence, isDefaultRecommendation as recommendationRule } from './recommendation-rules.js';
 

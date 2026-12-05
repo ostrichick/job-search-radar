@@ -34,7 +34,7 @@ function legacyState() {
   return { values, recovery };
 }
 
-export async function createStateStorage({ dbName = 'job-search-radar', initialize } = {}) {
+export async function createLocalStateStorage({ dbName = 'job-search-radar', initialize } = {}) {
   const legacy = initialize ? { values: {}, recovery: [] } : legacyState();
   let db, values = legacy.values, base, revision = 0, failure = null, pending = Promise.resolve(), queued = 0;
   const listeners = new Set();
@@ -142,4 +142,20 @@ export async function createStateStorage({ dbName = 'job-search-radar', initiali
   globalThis.addEventListener?.('storage', (event) => { if (event.key === `${dbName}:revision` || (dbName === 'job-search-radar' && event.key === 'jobStateRevision')) refresh(); });
   globalThis.addEventListener?.('focus', refresh);
   return api;
+}
+
+// The published site shares state through one Firestore document per profile.
+// Local development and the e2e suite keep the isolated IndexedDB store, and
+// the Firebase modules are only fetched on the published host.
+export async function createStateStorage({ dbName = 'job-search-radar', initialize, profileId } = {}) {
+  const host = globalThis.location?.hostname || '';
+  const published = /\.github\.io$/i.test(host);
+  if (published && profileId) {
+    const [{ syncRooms }, { createFirestoreStorage }] = await Promise.all([
+      import('./firebase-config.js'),
+      import('./firestore-sync.js')
+    ]);
+    if (syncRooms[profileId]) return createFirestoreStorage({ dbName, profileId, initialize });
+  }
+  return createLocalStateStorage({ dbName, initialize });
 }
