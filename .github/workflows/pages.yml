@@ -49,6 +49,11 @@ jobs:
       - run: npm run build:static
         env:
           SHARED_RESPONSE_DIR: ${{ runner.temp }}/shared-responses
+      - name: Geocode workplace addresses with Kakao
+        # Optional: the script exits 0 with a skip message when the secret is absent.
+        run: node scripts/geocode-kakao.mjs public/jobs.json
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
       - run: node scripts/validate-feed.mjs public/jobs.json docs/jobs.json
       - name: Refresh tour feed
         # A degraded refresh reuses the previous baseline but keeps it unchanged;
@@ -86,9 +91,9 @@ jobs:
             exit 0
           fi
           node scripts/format-feed-baseline.mjs public/jobs.json docs/jobs.json
-          git add docs/jobs.json profiles/dubu/public/jobs.json
+          git add docs/jobs.json profiles/dubu/public/jobs.json config/address-coordinates.json
           if [ -f docs/tours.json ]; then git add docs/tours.json; fi
-          if git diff --cached --quiet -- docs/jobs.json docs/tours.json profiles/dubu/public/jobs.json; then
+          if git diff --cached --quiet -- docs/jobs.json docs/tours.json profiles/dubu/public/jobs.json config/address-coordinates.json; then
             echo "No feed baseline changes to persist."
             exit 0
           fi

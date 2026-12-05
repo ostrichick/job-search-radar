@@ -535,7 +535,7 @@ const cachedAddressRegion = domesticRegionFor({
   countryCode: 'KR', workplaceMode: 'onsite', locationEvidenceLevel: 'source_structured'
 });
 assert.equal(cachedAddressRegion.coordinatePrecision, 'address');
-assert.match(cachedAddressRegion.coordinateSource, /Nominatim/);
+assert.match(cachedAddressRegion.coordinateSource, /Kakao Local API|Nominatim/);
 assert.notEqual(cachedAddressRegion.lat, 35.8122, 'cached address coordinates must replace the Wansan-gu centroid');
 
 const work24Experienced = work24Candidate(work24Rows[1]);
@@ -1790,7 +1790,8 @@ const lotAddressFixture = structuredLocalBoardCandidate(
   </body></html>`
 );
 assert.equal(lotAddressFixture.domesticRegion.precision, 'address', 'parcel-lot addresses ending in 리 + lot number are exact source addresses');
-assert.equal(lotAddressFixture.domesticRegion.coordinatePrecision, 'city', 'source address precision must remain separate from county centroid precision');
+assert.ok([undefined, 'address'].includes(lotAddressFixture.domesticRegion.coordinatePrecision),
+  'source address precision must not fall back to a county centroid');
 
 const localPackingFixture = structuredLocalBoardCandidate(
   '알바몬',
