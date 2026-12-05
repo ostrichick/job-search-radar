@@ -180,6 +180,8 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
       const nextRevision = Number(snap.data().revision || 0);
       if (nextRevision <= revision) return;
       const tracked = await fs.getDoc(trackedRef);
+      if (revision >= nextRevision) return;
+      if (!allowQueued && queued > 0) return;
       revision = nextRevision;
       const incoming = valuesFromDocs(snap.data(), tracked.exists() ? tracked.data() : null);
       values = { ...values, ...incoming };
@@ -191,12 +193,13 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
   // One-time union import of this device's previous local state. The marker is
   // written only after success, so a cleared remote document never re-imports
   // data that the user deliberately removed.
-  async function importLocalOnce(imported) {
+  async function importLocalOnce(imported, { requireUninitialized = false } = {}) {
     const result = await fs.runTransaction(db, async (tx) => {
       const roomSnap = await tx.get(roomRef);
       const trackedSnap = await tx.get(trackedRef);
       if (!roomSnap.exists()) return { skipped: 'no-document' };
       const room = roomSnap.data();
+      if (requireUninitialized && room.initialized === true) return { skipped: 'already-initialized' };
       const remote = valuesFromDocs(room, trackedSnap.exists() ? trackedSnap.data() : null);
       const merged = mergeStorageChanges(remote, {}, imported);
       if (JSON.stringify(merged) === JSON.stringify(remote)) {
@@ -318,7 +321,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     if (!initialized && !marker) {
       const imported = initialize ? await initialize() : await readLegacyIndexedDb(dbName);
       if (imported && typeof imported === 'object' && hasAnyState(imported)) {
-        await importLocalOnce(imported);
+        await importLocalOnce(imported, { requireUninitialized: true });
       }
       try { globalThis.localStorage?.setItem(markerKey, String(Date.now())); } catch { /* ignore */ }
     }
@@ -333,6 +336,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
       if (nextRevision <= revision) return;
       fs.getDoc(trackedRef).then((tracked) => {
         if (queued > 0 || failure) return;
+        if (nextRevision <= revision) return;
         revision = nextRevision;
         const incoming = valuesFromDocs(data, tracked.exists() ? tracked.data() : null);
         values = { ...values, ...incoming };
