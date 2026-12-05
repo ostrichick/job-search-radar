@@ -1,5 +1,9 @@
 node_modules/
 .vercel/
+# Local-only secrets (Kakao geocoding key, etc.)
+.env
+.env.local
+.env.*.local
 /data/jobs.json
 /data/nicole-jobs.json
 /data/manual-jobs.json

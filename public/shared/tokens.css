@@ -66,9 +66,11 @@
   --status-warn-border: #e3cf91;
   --status-warn-strong: #b3883c;
   --status-warn-text: #735513;
+  --status-warn-outline: #735513;
   --status-danger-soft: #f7e4df;
   --status-danger-border: #dfb6ad;
   --status-danger-text: #7a3528;
+  --status-danger-outline: #7a3528;
   --status-info-soft: #eef4f8;
   --status-info-border: #bccfd8;
   --status-info-text: #274d70;

@@ -13,6 +13,7 @@ const feedPath = path.resolve(arg('--feed', path.join(root, 'public/jobs.json'))
 const cachePath = path.resolve(arg('--cache', path.join(root, ADDRESS_CACHE_FILE)));
 const limit = Number(arg('--limit', '0')) || 0;
 const delayMs = Number(arg('--delay', '1100'));
+const retryFailed = args.includes('--retry-failed');
 const retryAfterDays = 30;
 
 const feed = JSON.parse(await fs.readFile(feedPath, 'utf8'));
@@ -26,6 +27,7 @@ const pending = addresses.filter((address) => {
   const cached = cache[address];
   if (!cached) return true;
   if (cached.failed) {
+    if (retryFailed) return true;
     const checked = Date.parse(cached.checkedAt);
     return !Number.isFinite(checked) || Date.now() - checked > retryAfterDays * 86400000;
   }

@@ -93,6 +93,8 @@ for (const job of feed.jobs) {
     if (hasLat) {
       assert.ok(Number.isFinite(job.domesticRegion.lat) && Number.isFinite(job.domesticRegion.lon), `${job.id} domestic coordinates must be finite`);
       assert.ok(job.domesticRegion.coordinatePrecision, `${job.id} geocoded domestic region must retain coordinate precision`);
+      assert.ok(['address', 'building', 'exact', 'coordinates'].includes(job.domesticRegion.coordinatePrecision),
+        `${job.id} domestic coordinates must come from a workplace address, not a region centroid`);
       assert.ok(job.domesticRegion.coordinateSource, `${job.id} geocoded domestic region must retain coordinate source`);
     }
   }

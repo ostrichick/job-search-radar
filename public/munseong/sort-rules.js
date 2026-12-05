@@ -97,6 +97,16 @@ function filteredJobs() {
     if (unknownDiff) return unknownDiff;
     const verificationDiff = (Date.parse(b.lastVerifiedAt) || 0) - (Date.parse(a.lastVerifiedAt) || 0);
     if (verificationDiff) return verificationDiff;
+    // Domestic fit/score order: a real, address-verified distance is a late
+    // tie-break only. Jobs without a workplace address stay after known ones.
+    if (state.marketTab === 'domestic' && ['fit', 'score'].includes(sort)) {
+      const aKm = distanceSummary(a)?.km;
+      const bKm = distanceSummary(b)?.km;
+      const aKnown = Number.isFinite(aKm);
+      const bKnown = Number.isFinite(bKm);
+      if (aKnown !== bKnown) return aKnown ? -1 : 1;
+      if (aKnown && aKm !== bKm) return aKm - bKm;
+    }
     if (sort === 'distance' && exactDistanceDiff) return exactDistanceDiff;
     return (Date.parse(b.postedAt) || 0) - (Date.parse(a.postedAt) || 0);
   });

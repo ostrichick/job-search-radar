@@ -2313,27 +2313,11 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 완주군 삼례읍 삼봉1로 8-4": {
-    "lat": 35.9243827,
-    "lon": 127.1243378,
-    "displayName": "삼봉1로, 명탄마을, 완주군, 전북특별자치도, 55334, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 완주군 소양면 전진로 1021": {
     "lat": 35.848746,
     "lon": 127.2620547,
     "displayName": "전진로, 소양면, 완주군, 전북특별자치도, 55356, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 완주군 이서면 오공로 11-12": {
-    "lat": 35.8373258,
-    "lon": 127.0579561,
-    "displayName": "오공로, 갈산리, 이서면, 완주군, 전북특별자치도, 54865, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
@@ -2449,27 +2433,11 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 전주시 덕진구 만성중앙로 11": {
-    "lat": 35.8448524,
-    "lon": 127.0743233,
-    "displayName": "만성중앙로, 덕진구, 전주시, 전북특별자치도, 54870, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 전주시 덕진구 만성중앙로 54-56 5층 506호": {
     "lat": 35.8438877,
     "lon": 127.0742989,
     "displayName": "만성중앙로, 덕진구, 전주시, 전북특별자치도, 54870, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 덕진구 만성중앙로 55 (만성동)": {
-    "lat": 35.8448524,
-    "lon": 127.0743233,
-    "displayName": "만성중앙로, 덕진구, 전주시, 전북특별자치도, 54870, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
@@ -2498,14 +2466,6 @@
     "lon": 127.1047938,
     "displayName": "신복로, 팔복동1가, 덕진구, 전주시, 전북특별자치도, 54845, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 덕진구 아중4길 9-3": {
-    "lat": 35.8307946,
-    "lon": 127.1740133,
-    "displayName": "아중4길, 우아동2가, 덕진구, 전주시, 전북특별자치도, 55023, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
@@ -2581,14 +2541,6 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 전주시 완산구 관선3길 21-15": {
-    "lat": 35.8209158,
-    "lon": 127.1544108,
-    "displayName": "관선3길, 풍남동2가, 완산구, 전주시, 전북특별자치도, 55011, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 전주시 완산구 기린대로 213 (서노송동, 대우빌딩) 2층": {
     "lat": 35.8252782,
     "lon": 127.1473112,
@@ -2613,35 +2565,11 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 전주시 완산구 노송광장로 37 편의점 내 아이코스 서비스센터": {
-    "lat": 35.8239861,
-    "lon": 127.1469434,
-    "displayName": "노송광장로, 서노송동, 완산구, 전주시, 전북특별자치도, 54994, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 전주시 완산구 당산로 111 (서신동, E마트) 탑텐 이마트 전주점": {
     "lat": 35.8321943,
     "lon": 127.1102682,
     "displayName": "당산로, 서신동, 완산구, 전주시, 전북특별자치도, 54943, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 마전중앙로 13, 3층 301호": {
-    "lat": 35.8233298,
-    "lon": 127.1039326,
-    "displayName": "마전중앙로, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54964, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 모악산자락길 270-7": {
-    "lat": 35.7578639,
-    "lon": 127.1167128,
-    "displayName": "모악산자락길, 원당동, 평화2동, 완산구, 전주시, 전북특별자치도, 55362, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
@@ -2661,22 +2589,6 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 전주시 완산구 석산1길 18-10": {
-    "lat": 35.820087,
-    "lon": 127.1030683,
-    "displayName": "석산1길, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54964, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 석산1길 18-10 2층": {
-    "lat": 35.820087,
-    "lon": 127.1030683,
-    "displayName": "석산1길, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54964, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 전주시 완산구 쑥고개로 260": {
     "lat": 35.804081,
     "lon": 127.1070146,
@@ -2690,22 +2602,6 @@
     "lon": 127.1070146,
     "displayName": "쑥고개로, 효자동2가, 효자4동, 완산구, 전주시, 전북특별자치도, 55085, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 안행2길 33, 2층": {
-    "lat": 35.8013038,
-    "lon": 127.1289178,
-    "displayName": "안행2길, 삼천1동, 완산구, 전주시, 전북특별자치도, 55084, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 안행7길 6-3": {
-    "lat": 35.8022206,
-    "lon": 127.1335675,
-    "displayName": "안행7길, 서완산동2가, 완산구, 전주시, 전북특별자치도, 55047, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
@@ -2781,35 +2677,11 @@
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },
-  "전북 전주시 완산구 홍산4길 14 (효자동3가) 베이콜로지빵학개론": {
-    "lat": 35.8184691,
-    "lon": 127.1100526,
-    "displayName": "홍산4길, 효자5동, 완산구, 전주시, 전북특별자치도, 54968, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
   "전북 전주시 완산구 홍산로 275 춘광빌딩3층 KGA에셋 다원지사": {
     "lat": 35.8139803,
     "lon": 127.1059858,
     "displayName": "홍산로, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54969, 대한민국",
     "precision": "road",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 홍산북로 15, 4층": {
-    "lat": 35.8185337,
-    "lon": 127.1041103,
-    "displayName": "홍산북로, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54965, 대한민국",
-    "precision": "address",
-    "source": "OpenStreetMap Nominatim address search",
-    "checkedAt": "2026-11-10T03:02:00.171Z"
-  },
-  "전북 전주시 완산구 홍산북로 59-11 (효자동3가) 1층 소양자연뜰": {
-    "lat": 35.8185337,
-    "lon": 127.1041103,
-    "displayName": "홍산북로, 효자동3가, 효자5동, 완산구, 전주시, 전북특별자치도, 54965, 대한민국",
-    "precision": "address",
     "source": "OpenStreetMap Nominatim address search",
     "checkedAt": "2026-11-10T03:02:00.171Z"
   },

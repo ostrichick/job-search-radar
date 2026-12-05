@@ -1,4 +1,5 @@
 import { createCardRenderer } from './render-cards.js';
+import { hasWorkplaceAddress } from './address-check.js';
 import { renderFreshness } from '../shared/freshness.js';
 import { formatDate as formatDisplayDate, formatDateTime as formatDisplayDateTime } from '../shared/date-format.js';
 import { feedHealth } from './feed-health.js';
@@ -82,6 +83,10 @@ function syncStoredState() {
   state.newIds = new Set(JSON.parse(storage.getItem('jobNewIds') || '[]'));
   state.manualJobs = JSON.parse(storage.getItem('manualJobs') || '[]');
   state.trackedJobs = JSON.parse(storage.getItem('trackedJobs') || '{}');
+  for (const [id, snapshot] of Object.entries(state.trackedJobs)) {
+    if (!snapshot || typeof snapshot !== 'object') continue;
+    state.trackedJobs[id] = { ...snapshot, domesticRegion: withoutRegionCoordinates(snapshot.domesticRegion) };
+  }
   const fresh = JSON.parse(storage.getItem('jobFiltersByMarket') || '{}');
   // Preserve the active editor; pick up other markets before the next switch.
   for (const market of ['domestic', 'overseas_remote']) if (market !== state.marketTab && fresh[market]) savedFiltersByMarket[market] = fresh[market];
@@ -117,7 +122,7 @@ const filterDefaults = {
   // Keep current local jobs discoverable even when the keyword matcher cannot
   // prove a personalized recommendation. Source/role uncertainty is displayed,
   // not silently transformed into ineligibility.
-  domestic: { query: '', source: '', category: '', remote: 'local', eligibility: '', domesticProvince: '전북특별자치도', domesticLocality: '전주·완주', compensationFilter: '', ageFilter: '', listingFilter: 'active', sourceKindFilter: '', paymentFilter: '', requirementsFilter: '', minScore: '0', includeAllFits: '', sort: 'distance', statusFilter: 'active', teachingOnly: '' }
+  domestic: { query: '', source: '', category: '', remote: 'local', eligibility: '', domesticProvince: '전북특별자치도', domesticLocality: '전주·완주', compensationFilter: '', ageFilter: '', listingFilter: 'active', sourceKindFilter: '', paymentFilter: '', requirementsFilter: '', minScore: '0', includeAllFits: '', sort: 'fit', statusFilter: 'active', teachingOnly: '' }
 };
 if (isNicole) {
   for (const market of Object.keys(filterDefaults)) Object.assign(filterDefaults[market], {
@@ -129,7 +134,7 @@ if (isNicole) {
 function normalizeFilterValues(values = {}, market = state.marketTab) {
   return { ...values, minScore: filterDefaults[market]?.minScore ?? '' };
 }
-const currentFilterSchemaVersion = 8;
+const currentFilterSchemaVersion = 9;
 const legacyDomesticFilterDefaults = [
   { query: '', source: '', category: '', remote: '', eligibility: '', domesticProvince: '', domesticLocality: '', compensationFilter: '', ageFilter: '', listingFilter: 'active', sourceKindFilter: '', paymentFilter: '', requirementsFilter: '', sort: 'score', statusFilter: 'active' },
   { query: '', source: '', category: '', remote: '', eligibility: '', domesticProvince: '', domesticLocality: '', compensationFilter: '', ageFilter: '', listingFilter: 'active', sourceKindFilter: '', paymentFilter: '', requirementsFilter: '', sort: 'distance', statusFilter: 'active' },
@@ -142,6 +147,12 @@ function exactFilterState(value, expected) {
   const expectedKeys = Object.keys(expected).sort();
   return valueKeys.length === expectedKeys.length
     && valueKeys.every((key, index) => key === expectedKeys[index] && value[key] === expected[key]);
+}
+// The v8 default used distance. Only that untouched default is migrated; an
+// explicit distance choice made by the user must survive the schema bump.
+const legacyDistanceDefaultDomestic = { ...filterDefaults.domestic, sort: 'distance' };
+function isLegacyDistanceDefault(value) {
+  return exactFilterState(value, legacyDistanceDefaultDomestic);
 }
 function migrateDomesticFilterState(value, fromSchemaVersion = 0) {
   if (Number(fromSchemaVersion || 0) >= currentFilterSchemaVersion) return value;
@@ -198,8 +209,18 @@ if (!isNicole && filterSchemaVersion < 7) {
 }
 if (!isNicole && filterSchemaVersion < currentFilterSchemaVersion) {
   if (savedFiltersByMarket.domestic && typeof savedFiltersByMarket.domestic === 'object') {
-    savedFiltersByMarket.domestic = migrateDomesticFilterState(savedFiltersByMarket.domestic, filterSchemaVersion);
+    const storedDomestic = savedFiltersByMarket.domestic;
+    savedFiltersByMarket.domestic = migrateDomesticFilterState(storedDomestic, filterSchemaVersion);
+    // Only the old built-in distance default changes to fit-first; a user's
+    // explicit distance choice keeps its value.
+    if (Number(filterSchemaVersion || 0) < 9 && isLegacyDistanceDefault(storedDomestic)) {
+      savedFiltersByMarket.domestic = { ...savedFiltersByMarket.domestic, sort: 'fit' };
+    }
     if (state.marketTab === 'domestic') storage.setItem('jobFilters', JSON.stringify(savedFiltersByMarket.domestic));
+  }
+  if (state.marketTab === 'domestic' && isLegacyDistanceDefault(legacySavedFilters)) {
+    legacySavedFilters.sort = 'fit';
+    storage.setItem('jobFilters', JSON.stringify(legacySavedFilters));
   }
   storage.setItem('jobFiltersByMarket', JSON.stringify(savedFiltersByMarket));
   storage.setItem('jobFilterSchemaVersion', String(currentFilterSchemaVersion));
@@ -472,8 +493,8 @@ function updateMarketUI() {
   if ($('distanceReference')) {
     $('distanceReference').hidden = isNicole || state.marketTab !== 'domestic';
     $('distanceReference').textContent = isNicole ? '' : reference
-      ? `거리 기준 · ${reference.label} · 직선거리 기준(실제 이동거리 아님) · 좌표 정밀도에 따라 실제 위치와 차이 있을 수 있음`
-      : '거리 기준 · 전북특별자치도 전주시 덕진구 산정동 · 직선거리 기준 · 좌표 정밀도에 따라 실제 위치와 차이 있을 수 있음';
+      ? `거리 기준 · ${reference.label} · 실제 근무지 주소가 확인된 공고만 직선거리로 표시 · 좌표 정밀도에 따라 실제 위치와 차이 있을 수 있음`
+      : '거리 기준 · 전북특별자치도 전주시 덕진구 산정동 · 실제 근무지 주소가 확인된 공고만 직선거리로 표시';
   }
 }
 
@@ -488,6 +509,12 @@ function haversineKm(a, b) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+const addressCoordinatePrecisions = new Set(['address', 'building', 'exact', 'coordinates']);
+function withoutRegionCoordinates(region) {
+  if (!region) return region;
+  const { lat, lon, coordinatePrecision, coordinateLabel, coordinateSource, coordinateCheckedAt, coordinateAddressType, ...rest } = region;
+  return rest;
+}
 function calculateDistanceSummary(job) {
   if (isNicole) return null; // Nicole's source has no measured route or reference coordinates.
   if (!jobMarketScopes(job).includes('domestic')) return null;
@@ -496,40 +523,33 @@ function calculateDistanceSummary(job) {
   }
   const region = job.domesticRegion || {};
   const reference = state.meta?.locationReference || { lat: 35.84434, lon: 127.1736277, label: '전북특별자치도 전주시 덕진구 산정동' };
-  const km = haversineKm(reference, { lat: region.lat, lon: region.lon });
-  if (!Number.isFinite(km)) {
-    return { value: '주소 부족으로 거리 계산 불가', note: '공고에 거리 계산에 충분한 주소·좌표가 없습니다.', cardNote: '주소·좌표 부족', km: null, kind: 'unknown' };
-  }
   const precision = region.coordinatePrecision || '';
-  const addressBased = ['exact', 'building', 'address', 'road', 'coordinates'].includes(precision);
-  if (region.precision === 'address' && !addressBased) {
-    return {
-      value: '주소 정밀도 부족으로 거리 계산 보류',
-      note: `공고 주소의 좌표가 ${region.coordinateLabel || region.label || '지역 중심'} 수준으로만 확인되어 실제 거리와 크게 다를 수 있습니다. 정확한 주소 좌표를 확인한 뒤 표시합니다.`,
-      cardNote: '주소 좌표 확인 전 거리 표시 보류',
+  // Never substitute a city/district centroid for the workplace. If the
+  // posting does not provide a geocodable address, distance stays unknown.
+  const km = addressCoordinatePrecisions.has(precision)
+    ? haversineKm(reference, { lat: region.lat, lon: region.lon })
+    : null;
+  if (!Number.isFinite(km)) {
+    const hasWorkAddress = hasWorkplaceAddress(job.workAddress);
+    return hasWorkAddress ? {
+      value: '근무지 좌표 확인 전 · 거리 계산 불가',
+      note: '공고에 근무지 주소는 있지만 좌표를 확인하지 못해 거리 정렬에 쓰지 않습니다. 시·구 중심점으로 대신 계산하지 않습니다.',
+      cardNote: '근무지 좌표 미확인',
       km: null,
-      kind: 'unknown',
-      coordinatePrecision: precision
+      kind: 'unknown'
+    } : {
+      value: '근무지 주소 없음 · 거리 계산 불가',
+      note: '공고에 실제 근무지 주소가 없어 거리 정렬에 쓰지 않습니다. 시·구 중심점으로 대신 계산하지 않습니다.',
+      cardNote: '근무지 주소 없음',
+      km: null,
+      kind: 'unknown'
     };
   }
   const rounded = km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
-  if (!addressBased) {
-    return {
-      value: `지역 기준 직선거리 약 ${rounded}km`,
-      note: `${region.coordinateLabel || region.label || region.province || '공고 지역'} 기준 · 지역 중심점은 거리 구간을 보수적으로 판정${region.coordinateSource ? ` · 좌표 ${region.coordinateSource}` : ''}`,
-      cardNote: '지역 중심점 기준 · 거리 구간 보수적 판정',
-      km,
-      kind: 'region',
-      coordinatePrecision: precision
-    };
-  }
-  const precisionNote = precision === 'road'
-    ? ' · 도로 중심 좌표라 실제 건물 위치와 다를 수 있음'
-    : '';
   return {
-    value: `주소 기준 직선거리 약 ${rounded}km`,
-    note: `공고 ${precision === 'road' ? '도로' : '주소'} 좌표 · ${reference.label} 기준${precisionNote}${region.coordinateSource ? ` · 좌표 ${region.coordinateSource}` : ''}`,
-    cardNote: precision === 'road' ? '도로 중심 좌표 기준' : '',
+    value: `직선거리 약 ${rounded}km`,
+    note: `산정동 기준 직선거리 · 실제 이동거리/시간 아님 · 공고 주소 좌표${region.coordinateSource ? ` · ${region.coordinateSource}` : ''}`,
+    cardNote: '실제 이동시간 아님',
     km,
     kind: 'exact',
     coordinatePrecision: precision
@@ -538,11 +558,7 @@ function calculateDistanceSummary(job) {
 
 function distanceSortBand(summary) {
   if (!Number.isFinite(summary?.km)) return Number.POSITIVE_INFINITY;
-  let band = summary.km <= 10 ? 0 : summary.km <= 20 ? 1 : summary.km <= 40 ? 2 : 3;
-  if (summary.kind === 'region' && ['province', 'city', 'district'].includes(summary.coordinatePrecision)) {
-    band = Math.min(3, band + 1);
-  }
-  return band;
+  return summary.km <= 10 ? 0 : summary.km <= 20 ? 1 : summary.km <= 40 ? 2 : 3;
 }
 
 function domesticLocalityMatches(region = {}, value = '') {
@@ -579,6 +595,7 @@ function mergeJobs() {
     if (!snapshot) continue;
     byId.set(id, {
       ...snapshot,
+      domesticRegion: withoutRegionCoordinates(snapshot.domesticRegion),
       id,
       listingStatus: 'archived_missing',
       listingLabel: '현재 피드에서 사라짐',
@@ -597,10 +614,11 @@ function snapshotJob(id) {
   if (!job || job.manual) return;
   const {
     id: _id, description, sourceSummary, sourceEvidence, paymentSignals, listingEvidence, matchedKeywords, tags,
-    alternateUrls, legacyIds, verificationHistory, ...rest
+    alternateUrls, legacyIds, verificationHistory, domesticRegion, ...rest
   } = job;
   state.trackedJobs[id] = {
     ...rest,
+    domesticRegion: withoutRegionCoordinates(domesticRegion),
     description: String(description || '').slice(0, 500),
     sourceSummary: String(sourceSummary || '').slice(0, 300),
     sourceEvidence: Array.isArray(sourceEvidence) ? sourceEvidence.slice(0, 4) : [],
@@ -1851,7 +1869,7 @@ async function importState(file) {
   if (payload.trackedJobs && typeof payload.trackedJobs === 'object' && !Array.isArray(payload.trackedJobs)) {
     for (const [id, snapshot] of Object.entries(payload.trackedJobs)) {
       if (!snapshot || typeof snapshot !== 'object' || !snapshot.title || !snapshot.url) continue;
-      if (!state.trackedJobs[id]) state.trackedJobs[id] = snapshot;
+      if (!state.trackedJobs[id]) state.trackedJobs[id] = { ...snapshot, domesticRegion: withoutRegionCoordinates(snapshot.domesticRegion) };
     }
   }
   const known = new Set(JSON.parse(storage.getItem('knownJobIds') || '[]'));
@@ -1860,10 +1878,18 @@ async function importState(file) {
   if (payload.filtersByMarket && typeof payload.filtersByMarket === 'object' && !Array.isArray(payload.filtersByMarket)) {
     for (const market of ['overseas_remote', 'domestic']) {
       if (payload.filtersByMarket[market] && typeof payload.filtersByMarket[market] === 'object') {
+        const rawImportedFilters = payload.filtersByMarket[market];
         const importedFilters = market === 'domestic'
-          ? migrateDomesticFilterState(payload.filtersByMarket[market], importedFilterSchemaVersion)
-          : payload.filtersByMarket[market];
-        savedFiltersByMarket[market] = normalizeFilterValues({ ...filterDefaults[market], ...importedFilters }, market);
+          ? migrateDomesticFilterState(rawImportedFilters, importedFilterSchemaVersion)
+          : rawImportedFilters;
+        // v8 backups still carry the old distance default. Migrate only when the
+        // whole imported state matches that default; explicit choices stay.
+        const migratedImportedFilters = market === 'domestic'
+          && importedFilterSchemaVersion >= 8 && importedFilterSchemaVersion < 9
+          && isLegacyDistanceDefault(rawImportedFilters)
+          ? { ...importedFilters, sort: 'fit' }
+          : importedFilters;
+        savedFiltersByMarket[market] = normalizeFilterValues({ ...filterDefaults[market], ...migratedImportedFilters }, market);
         if (market === 'domestic') {
           savedFiltersByMarket[market].domesticProvince = normalizeDomesticProvinceFilter(savedFiltersByMarket[market].domesticProvince);
         }

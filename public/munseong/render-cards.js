@@ -1,6 +1,7 @@
 import { formatDate as formatDisplayDate } from '../shared/date-format.js';
 
 import { workKindLabel } from './work-kind.js';
+import { addressCheckState, hasWorkplaceAddress } from './address-check.js';
 
 export function createCardRenderer({ $, activeMarketJobs, captureJobCardFocus, distanceSummary, domesticLocalityMatches, effectivePaymentEvidence, eligibilityDisplayLabel, escapeHtml, filteredJobs, formatDate, formatDeadline, friendlyUiText, hideWithUndo, isBroadActiveView, jobFingerprint, jobMarketScopes, listingDisplayLabel, openDetails, paymentFreshnessLabel, persist, profileFit, qualityClass, renderActiveFilters, renderCollectionCoverage, renderStats, renderVerificationBadges, requirementsDisplayLabel, restoreJobCardFocus, roleFitEvidenceFor, salarySummary, setHidden, setJobState, showStorageStatus, snapshotJob, syncStoredState, updateBatchUI, workplaceDisplay, workplaceModeLabel, state, storage, renderCache, decorateCard, afterRender }) {
 let renderWaiting = false;
@@ -161,6 +162,21 @@ function render() {
       noteNode.textContent = distance.cardNote || '';
       noteNode.hidden = !distance.cardNote;
     }
+    // Munseong-only manual-check cue: a coloured outline on cards whose workplace
+    // address is missing or whose address has no verified coordinates.
+    const addressCheck = isNicole ? '' : addressCheckState(job);
+    card.classList.toggle('address-missing', addressCheck === 'missing');
+    card.classList.toggle('address-unverified', addressCheck === 'unverified');
+    card.dataset.addressCheck = addressCheck;
+    if (addressCheck) {
+      const flag = document.createElement('span');
+      flag.className = `address-flag ${addressCheck}`;
+      flag.textContent = addressCheck === 'missing' ? '주소 확인 필요' : '좌표 확인 필요';
+      flag.title = addressCheck === 'missing'
+        ? '공고에 상세 근무지 주소가 없습니다. 원문에서 근무지를 확인하세요.'
+        : '근무지 주소는 있지만 좌표를 확인하지 못했습니다. 원문에서 주소를 확인하세요.';
+      card.querySelector('.job-top')?.after(flag);
+    }
     const hiddenReasonNames = isNicole
       ? { not_relevant: 'Not relevant', location: 'Location or residency', requirements: 'Requirements', pay: 'Pay or terms', duplicate: 'Duplicate', other: 'Other' }
       : { not_relevant: '관심 직무 아님', location: '지역·거주 제한', requirements: '필수조건', pay: '보수·계약 조건', duplicate: '중복 공고', other: '기타' };
@@ -187,6 +203,13 @@ function render() {
       renderStats();
       if ($('statusFilter').value === 'unreviewed' || $('statusFilter').value === 'new') render();
     });
+    const map = node.querySelector('.map');
+    if (map) {
+      const mapAddress = String(job.workAddress || '').trim();
+      const hasMapAddress = hasWorkplaceAddress(mapAddress);
+      map.hidden = !hasMapAddress;
+      if (hasMapAddress) map.href = `https://map.kakao.com/link/search/${encodeURIComponent(mapAddress)}`;
+    }
 
     const favorite = node.querySelector('.favorite');
     favorite.textContent = state.favorites.has(job.id) ? '★' : '☆';

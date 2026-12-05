@@ -1,4 +1,9 @@
 export function createJobNormalizer({ stableSourceDescription, normalizeWorkplaceMode, text, classify, domesticRegionFor, marketScopesFor, marketSegmentFor, eligibilityFor, sourceMeta, extractSalary, isOfficialKind, derivePaymentEvidence, currentListingState, lower, profile, evidenceSnippet, extractLocalWorkPeriod, extractLocalWorkSchedule, localCompensationNotes, localMandatoryQualification, localPreferredConditions, scoreJob, contentFingerprintVersion, sourceFieldFingerprints, contentFingerprint, localDomesticBoardSources }) {
+const INVALID_WORK_ADDRESS = /(?:도로명\s*유래|지구단위계획|도시기본계획|개발행위허가|운영지침)/;
+function cleanWorkAddress(value) {
+  const address = text(value);
+  return INVALID_WORK_ADDRESS.test(address) ? '' : address;
+}
 function normalizeJob(raw) {
   const fullDescription = stableSourceDescription(raw.source, raw.description);
   const workplaceMode = normalizeWorkplaceMode(raw.workplaceMode, Boolean(raw.remote));
@@ -24,7 +29,7 @@ function normalizeJob(raw) {
     sourceModifiedAt: raw.sourceModifiedAt ? new Date(raw.sourceModifiedAt).toISOString() : null,
     sourcePostingId: text(raw.sourcePostingId || raw.id),
     platform: text(raw.platform || raw.source),
-    workAddress: text(raw.workAddress),
+    workAddress: cleanWorkAddress(raw.workAddress),
     workAddressEvidence: text(raw.workAddressEvidence),
     experience: text(raw.experience),
     education: text(raw.education),

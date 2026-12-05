@@ -7,10 +7,19 @@ import { collectTours } from './scripts/collect-tours.mjs';
 import { run as collectNicole } from './profiles/dubu/scripts/collect.mjs';
 import { isTrustedLocalRequest } from './scripts/local-origin.mjs';
 import { singleFlight, withFileLock } from './scripts/file-storage.mjs';
+import { enrichJobsWithKakao } from './scripts/kakao-enrichment.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'public');
 const port = Number(process.env.PORT || 4317);
+try {
+  const envText = await fs.readFile(path.join(root, '.env.local'), 'utf8');
+  for (const line of envText.split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!match || process.env[match[1]] !== undefined) continue;
+    process.env[match[1]] = match[2].replace(/^['"]|['"]$/g, '');
+  }
+} catch { /* .env.local is optional */ }
 const nicoleBaseline = path.join(root, 'profiles/dubu/public/jobs.json');
 // Keep locally refreshed Nicole leads out of the CI-maintained tracked baseline.
 const nicoleLocalFeed = path.join(root, 'data/nicole-jobs.json');
@@ -63,8 +72,12 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
 
     if (req.method === 'GET' && url.pathname === '/api/jobs') {
-      const body = await fs.readFile(path.join(root, 'data/jobs.json'), 'utf8');
-      return send(res, 200, body);
+      const raw = await fs.readFile(path.join(root, 'data/jobs.json'), 'utf8');
+      let payload = JSON.parse(raw);
+      try {
+        payload = await enrichJobsWithKakao(payload);
+      } catch { /* keep the stored feed if live enrichment fails */ }
+      return send(res, 200, JSON.stringify(payload));
     }
 
     if (req.method === 'POST' && url.pathname === '/api/refresh') {
@@ -82,7 +95,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, JSON.stringify({ error: 'Unknown profile' }));
       }
       const result = await collectJobs();
-      return send(res, 200, JSON.stringify(result));
+      let enriched = result;
+      try {
+        enriched = await enrichJobsWithKakao(result);
+      } catch { /* keep the collected feed if live enrichment fails */ }
+      return send(res, 200, JSON.stringify(enriched));
     }
 
     // CI publishes this path; local refreshes use a separate ignored file.

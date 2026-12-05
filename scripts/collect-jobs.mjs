@@ -122,27 +122,28 @@ function parentForKoreanAdmin(city, district, province = '') {
   return unique.size === 1 ? [...unique.values()][0] : null;
 }
 
-const regionCentroids = {
-  '서울특별시': { lat: 37.5666791, lon: 126.9782914, precision: 'city', coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-10-04' },
-  '서울특별시|강남구': { lat: 37.5177, lon: 127.0473, precision: 'district', coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-10-04' },
-  '전북특별자치도|전주시|덕진구': {
-    lat: 35.8294, lon: 127.1342, precision: 'district', label: '전북특별자치도 전주시 덕진구',
-    coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-10-05'
-  },
-  '전북특별자치도|전주시|완산구': {
-    lat: 35.8122, lon: 127.1197, precision: 'district', label: '전북특별자치도 전주시 완산구',
-    coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-10-05'
-  },
-  '전북특별자치도|전주시': {
-    lat: 35.8237631, lon: 127.1472805, precision: 'city', label: '전북특별자치도 전주시',
-    coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-11-10'
-  },
-  '전북특별자치도|완주군': {
-    lat: 35.9039, lon: 127.1622, precision: 'city', label: '전북특별자치도 완주군',
-    coordinateSource: 'OpenStreetMap Nominatim', coordinateCheckedAt: '2026-10-05'
-  },
-  '전북특별자치도|전주시|덕진구|산정동': { ...defaultLocationReference }
-};
+// Distance is only computed from an address-level geocode of the workplace
+// address published in the posting. Regional centroids (city hall, district
+// office) are deliberately not used as substitutes.
+const addressCoordinatePrecisions = new Set(['address', 'building', 'exact', 'coordinates']);
+
+// Pure cache lookup so the curated-address tests can pass a fixed fixture.
+export function addressCoordinateLookup(cache, workAddress) {
+  const cachedAddress = workAddress ? cache?.[addressCacheKey(workAddress)] : null;
+  const cachedCoordinate = cachedAddress && !cachedAddress.failed &&
+    Number.isFinite(cachedAddress.lat) && Number.isFinite(cachedAddress.lon) &&
+    addressCoordinatePrecisions.has(cachedAddress.precision || 'address') ? cachedAddress : null;
+  if (!cachedCoordinate) return null;
+  return {
+    lat: cachedCoordinate.lat,
+    lon: cachedCoordinate.lon,
+    coordinatePrecision: cachedCoordinate.precision || 'address',
+    coordinateLabel: text(workAddress),
+    coordinateSource: cachedCoordinate.source || 'OpenStreetMap Nominatim address search',
+    coordinateCheckedAt: cachedCoordinate.checkedAt,
+    ...(cachedCoordinate.addressType ? { coordinateAddressType: cachedCoordinate.addressType } : {})
+  };
+}
 
 function normalizeWorkplaceMode(value, remoteFallback = false) {
   const mode = lower(value);
@@ -198,14 +199,6 @@ function domesticRegionFor(job) {
   }
 
   const locality = [city, district].filter(Boolean).join(' ');
-  const centroidKeys = [
-    [province, city, district, neighborhood],
-    [province, city, district],
-    [province, city],
-    [province, district],
-    [province]
-  ].map((parts) => parts.filter(Boolean).join('|')).filter(Boolean);
-  const centroid = centroidKeys.map((key) => regionCentroids[key]).find(Boolean) || null;
   const metropolitanProvince = province && /(?:특별시|광역시|특별자치시)$/.test(province);
   const addressLike = job.locationEvidenceLevel === 'source_structured' && (
     /[가-힣0-9·.-]+(?:대로|로|길)\s*\d+(?:-\d+)?/.test(location)
@@ -224,24 +217,7 @@ function domesticRegionFor(job) {
       : job.countryCode === 'KR'
         ? 'country_code'
         : 'source_text';
-  const cachedAddress = job.workAddress ? addressCoordinates[addressCacheKey(job.workAddress)] : null;
-  const cachedCoordinate = cachedAddress && !cachedAddress.failed &&
-    Number.isFinite(cachedAddress.lat) && Number.isFinite(cachedAddress.lon) ? cachedAddress : null;
-  const coordinates = cachedCoordinate ? {
-    lat: cachedCoordinate.lat,
-    lon: cachedCoordinate.lon,
-    coordinatePrecision: cachedCoordinate.precision || 'address',
-    coordinateLabel: text(job.workAddress),
-    coordinateSource: cachedCoordinate.source || 'OpenStreetMap Nominatim address search',
-    coordinateCheckedAt: cachedCoordinate.checkedAt
-  } : centroid ? {
-    lat: centroid.lat,
-    lon: centroid.lon,
-    coordinatePrecision: centroid.precision,
-    coordinateLabel: centroid.label || [province, city, district, neighborhood].filter(Boolean).join(' '),
-    coordinateSource: centroid.coordinateSource,
-    coordinateCheckedAt: centroid.coordinateCheckedAt
-  } : null;
+  const coordinates = addressCoordinateLookup(addressCoordinates, job.workAddress);
   return {
     country: '대한민국',
     province,
@@ -1565,11 +1541,20 @@ function legacyLocalWorkAddressEvidence(job) {
   return 'detail_structured';
 }
 
+function regionWithAddressCoordinatesOnly(region) {
+  if (!region) return region;
+  if (Number.isFinite(region.lat) && Number.isFinite(region.lon) &&
+      addressCoordinatePrecisions.has(region.coordinatePrecision || '')) return region;
+  const { lat, lon, coordinatePrecision, coordinateLabel, coordinateSource, coordinateCheckedAt, coordinateAddressType, ...rest } = region;
+  return rest;
+}
+
 function markPreservedSourceFailure(job) {
   const migratedWorkAddressEvidence = legacyLocalWorkAddressEvidence(job);
   return {
     ...job,
     ...(migratedWorkAddressEvidence ? { workAddressEvidence: migratedWorkAddressEvidence } : {}),
+    domesticRegion: regionWithAddressCoordinatesOnly(job.domesticRegion),
     listingStatus: 'source_error',
     listingLabel: '소스 확인 실패',
     listingReason: '이번 수집에서 원천 소스를 확인하지 못해 이전 공고를 보존함',
@@ -2311,6 +2296,7 @@ function markLocalTerminalPosting(previousJob, status) {
   const nowIso = new Date().toISOString();
   return {
     ...previousJob,
+    domesticRegion: regionWithAddressCoordinatesOnly(previousJob.domesticRegion),
     listingStatus: 'expired',
     listingLabel: '공개 상세 공고 종료/삭제 확인',
     listingReason: `직전 공고 상세 URL을 다시 확인했지만 HTTP ${status} 응답으로 더 이상 공개되지 않음`,

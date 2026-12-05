@@ -131,6 +131,16 @@ function reserializedLegacyDomesticFilterDefaults(sort = 'distance') {
   return { ...legacyDomesticFilterDefaults(sort) };
 }
 
+function v8DefaultDomesticFilters(sort = 'distance') {
+  return {
+    query: '', source: '', category: '', remote: 'local', eligibility: '',
+    domesticProvince: '전북특별자치도', domesticLocality: '전주·완주',
+    compensationFilter: '', ageFilter: '', listingFilter: 'active',
+    sourceKindFilter: '', paymentFilter: '', requirementsFilter: '',
+    minScore: '0', includeAllFits: '', sort, statusFilter: 'active', teachingOnly: ''
+  };
+}
+
 const defaultJobs = [
   job(),
   job({
@@ -232,6 +242,45 @@ const gangnamHybridJob = job({
   marketScopes: ['domestic'], marketSegment: 'domestic',
   domesticRegion: { country: '대한민국', province: '서울특별시', city: '', district: '강남구', neighborhood: '', locality: '강남구', label: '서울특별시 강남구', precision: 'district', evidenceLevel: 'source_structured', lat: 37.5177, lon: 127.0473, coordinatePrecision: 'district', coordinateSource: 'OpenStreetMap Nominatim' }
 });
+
+function distanceTieBreakJob(id, title, coordinate) {
+  return job({
+    id,
+    title,
+    company: '거리 동점 테스트',
+    source: '고용24',
+    sourceKind: 'official_government',
+    sourceTrustLabel: '고용노동부 공식 채용정보',
+    location: '전북특별자치도 전주시 덕진구 금암동 거북바우3길 15',
+    workAddress: '전북특별자치도 전주시 덕진구 금암동 거북바우3길 15',
+    remote: false,
+    workplaceMode: 'onsite',
+    type: '기간제',
+    url: `https://example.com/job/${id}`,
+    score: 50,
+    category: '교육 운영',
+    description: '한국어 AI 데이터 평가와 검수를 담당합니다.',
+    matchedKeywords: ['korean'],
+    roleFitEvidence: true,
+    roleFitBasis: 'keyword_match',
+    requirementsStatus: 'clear',
+    requirementsLabel: '추가 하드요건 감지 없음',
+    listingStatus: 'official_listed',
+    listingLabel: '고용24 모집 확인',
+    marketScopes: ['domestic'],
+    marketSegment: 'domestic',
+    domesticRegion: {
+      country: '대한민국', province: '전북특별자치도', city: '전주시', district: '덕진구',
+      neighborhood: '금암동', locality: '전주시 덕진구', label: '전북특별자치도 전주시 덕진구',
+      precision: 'address', evidenceLevel: 'source_structured',
+      ...(coordinate ? {
+        lat: coordinate.lat, lon: coordinate.lon, coordinatePrecision: 'address',
+        coordinateLabel: '전북특별자치도 전주시 덕진구 금암동 거북바우3길 15',
+        coordinateSource: 'OpenStreetMap Nominatim address search'
+      } : {})
+    }
+  });
+}
 
 const work24LocalJobs = [
   job({
@@ -653,7 +702,7 @@ test('기본 정렬은 같은 점수에서 오늘 판단하기 쉬운 공고를 
   await expect(page.locator('.job-card .title').first()).toHaveText('Korean Reviewer - More Unknowns');
 });
 
-test('기본은 해외·원격이고 국내 탭에서 시도→시군구와 산정동 기준 거리를 구분한다', async ({ page }) => {
+test('기본은 해외·원격이고 국내 탭은 적합도 기본값과 거리 미확인을 구분한다', async ({ page }) => {
   await useFeed(page, () => feed([...defaultJobs, ...domesticJobs]));
   await page.goto('/munseong/');
 
@@ -663,10 +712,9 @@ test('기본은 해외·원격이고 국내 탭에서 시도→시군구와 산�
 
   await page.locator('#marketDomestic').click();
   await expect(page.locator('#marketDomestic')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#sort')).toHaveValue('distance');
-  await expect(page.locator('.job-card').first().locator('.title')).toHaveText('Korean AI Data Reviewer - Jeonju');
+  await expect(page.locator('#sort')).toHaveValue('fit');
   await expect(page.locator('#distanceReference')).toContainText('산정동');
-  await expect(page.locator('#distanceReference')).toContainText('직선거리');
+  await expect(page.locator('#distanceReference')).toContainText('실제 근무지 주소');
   await expect(page.locator('#domesticProvince')).toContainText('전북특별자치도');
   await expect(page.locator('#domesticProvince')).toContainText('전남광주통합특별시');
   await expect(page.locator('#domesticProvince')).not.toContainText('전라남도');
@@ -676,11 +724,10 @@ test('기본은 해외·원격이고 국내 탭에서 시도→시군구와 산�
 
   await expect(page.locator('.job-card')).toHaveCount(1);
   const card = page.locator('.job-card').filter({ hasText: 'Korean AI Data Reviewer - Jeonju' });
-  await expect(card.locator('.distance-value')).toContainText('지역 기준 직선거리 약 0km');
-  await expect(card.locator('.distance-note')).toContainText('지역 중심점 기준');
-  await expect(card.locator('.distance-note')).not.toContainText('실제 도로 이동거리');
+  await expect(card.locator('.distance-value')).toHaveText('근무지 주소 없음 · 거리 계산 불가');
+  await expect(card.locator('.distance-note')).toContainText('근무지 주소 없음');
   await card.locator('.details').click();
-  await expect(page.locator('#detailsDistanceValue')).toContainText('지역 기준 직선거리 약 0km');
+  await expect(page.locator('#detailsDistanceValue')).toHaveText('근무지 주소 없음 · 거리 계산 불가');
 });
 
 test('국내 거리 근거가 부족하면 정밀 거리를 만들지 않고 글로벌 원격은 국내에서 제외한다', async ({ page }) => {
@@ -689,7 +736,7 @@ test('국내 거리 근거가 부족하면 정밀 거리를 만들지 않고 글
   await page.locator('#marketDomestic').click();
 
   const unknown = page.locator('.job-card').filter({ hasText: 'Korean Language AI Evaluator - Jeonju' });
-  await expect(unknown.locator('.distance-value')).toHaveText('주소 부족으로 거리 계산 불가');
+  await expect(unknown.locator('.distance-value')).toHaveText('근무지 주소 없음 · 거리 계산 불가');
   await openAdvancedFilters(page);
   await page.locator('#remote').selectOption('');
   await page.locator('#domesticProvince').selectOption('');
@@ -698,7 +745,7 @@ test('국내 거리 근거가 부족하면 정밀 거리를 만들지 않고 글
   await expect(remote).toHaveCount(0);
 });
 
-test('한국 대상 글로벌 원격은 국내에서 제외하고 국내 하이브리드는 거리 근거를 보여준다', async ({ page }) => {
+test('한국 대상 글로벌 원격은 국내에서 제외하고 국내 하이브리드는 거리 미확인을 표시한다', async ({ page }) => {
   await useFeed(page, () => feed([appierRemoteJob, gangnamHybridJob]));
   await page.goto('/munseong/');
   await page.locator('#marketDomestic').click();
@@ -711,10 +758,10 @@ test('한국 대상 글로벌 원격은 국내에서 제외하고 국내 하이�
   await expect(appier).toHaveCount(0);
 
   const gangnam = page.locator('.job-card').filter({ hasText: 'Domestic Data Operations - Gangnam' });
-  await expect(gangnam.locator('.distance-note')).toContainText('지역 중심점 기준');
+  await expect(gangnam.locator('.distance-note')).toContainText('근무지 주소 없음');
 });
 
-test('전주·완주 로컬 기본 탐색은 출근형을 거리순으로 보고 읍면동까지 좁힐 수 있다', async ({ page }) => {
+test('전주·완주 로컬 기본 탐색은 적합도순으로 보여주고 주소 없는 공고는 거리 미확인으로 둔다', async ({ page }) => {
   await useFeed(page, () => feed([...defaultJobs, ...work24LocalJobs, appierRemoteJob]));
   await page.goto('/munseong/');
   await page.locator('#marketDomestic').click();
@@ -722,16 +769,25 @@ test('전주·완주 로컬 기본 탐색은 출근형을 거리순으로 보고
   await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
   await expect(page.locator('#domesticLocality')).toHaveValue('전주·완주');
   await expect(page.locator('#remote')).toHaveValue('local');
-  await expect(page.locator('#sort')).toHaveValue('distance');
+  await expect(page.locator('#sort')).toHaveValue('fit');
+  await expect(page.locator('.job-card')).toHaveCount(3);
   await expect(page.locator('.job-card').filter({ hasText: 'AI Creative QC Reviewer' })).toHaveCount(0);
 
-  await expect.poll(async () => (await page.locator('.job-card .title').allTextContents()).slice(0, 3)).toEqual(['일반 사무원', '자료입력 보조', '운영지원 사무원']);
-  await expect(page.locator('.job-card').filter({ hasText: '자료입력 보조' }).locator('.distance-value')).toHaveText('주소 부족으로 거리 계산 불가');
+  await openAdvancedFilters(page);
+  await page.locator('#sort').selectOption('distance');
+  for (const [title, expected] of [
+    ['일반 사무원', '근무지 좌표 확인 전 · 거리 계산 불가'],
+    ['자료입력 보조', '근무지 주소 없음 · 거리 계산 불가'],
+    ['운영지원 사무원', '근무지 좌표 확인 전 · 거리 계산 불가']
+  ]) {
+    await expect(page.locator('.job-card').filter({ hasText: title }).locator('.distance-value'))
+      .toHaveText(expected);
+  }
 
   await page.locator('#domesticLocality').selectOption('완주군');
   await expect(page.locator('.job-card')).toHaveCount(1);
   const wanju = page.locator('.job-card').filter({ hasText: '운영지원 사무원' });
-  await expect(wanju.locator('.distance-note')).toContainText('주소 좌표 확인 전 거리 표시 보류');
+  await expect(wanju.locator('.distance-note')).toContainText('근무지 좌표 미확인');
   await expect(wanju.locator('.posted')).toContainText('채용시까지');
 
   await wanju.locator('.details').click();
@@ -740,10 +796,10 @@ test('전주·완주 로컬 기본 탐색은 출근형을 거리순으로 보고
   await expect(page.locator('#work24Attribution')).toContainText('정보출처: 고용24');
 });
 
-test('주소·도로 좌표가 있으면 구 중심 대신 주소 기준 거리를 표시한다', async ({ page }) => {
+test('주소 좌표만 거리로 표시하고 도로 중심 좌표는 거리에서 제외한다', async ({ page }) => {
   const located = (id, title, coordinatePrecision, label) => job({
     id, title, source: '고용24', sourceKind: 'official_government', company: '주소 테스트',
-    location: label, remote: false, workplaceMode: 'onsite', score: 50,
+    location: label, workAddress: label, remote: false, workplaceMode: 'onsite', score: 50,
     marketScopes: ['domestic'], marketSegment: 'domestic',
     domesticRegion: {
       country: '대한민국', province: '전북특별자치도', city: '전주시', district: '덕진구',
@@ -762,10 +818,13 @@ test('주소·도로 좌표가 있으면 구 중심 대신 주소 기준 거리�
   await page.locator('#marketDomestic').click();
   const addressCard = page.locator('.job-card').filter({ hasText: '주소 거리 테스트' });
   const roadCard = page.locator('.job-card').filter({ hasText: '도로 거리 테스트' });
-  await expect(addressCard.locator('.distance-value')).toContainText('주소 기준 직선거리 약');
-  await expect(addressCard.locator('.distance-note')).toHaveText('');
-  await expect(roadCard.locator('.distance-value')).toContainText('주소 기준 직선거리 약');
-  await expect(roadCard.locator('.distance-note')).toHaveText('도로 중심 좌표 기준');
+  await expect(addressCard.locator('.distance-value')).toContainText('직선거리 약');
+  await expect(addressCard.locator('.distance-note')).toContainText('실제 이동시간 아님');
+  await expect(roadCard.locator('.distance-value')).toHaveText('근무지 좌표 확인 전 · 거리 계산 불가');
+  await expect(roadCard.locator('.distance-note')).toContainText('근무지 좌표 미확인');
+  await expect(addressCard.locator('.map')).toBeVisible();
+  await expect(addressCard.locator('.map')).toHaveAttribute('href', /^https:\/\/map\.kakao\.com\/link\/search\//);
+  await expect(roadCard.locator('.map')).toBeVisible();
 });
 
 test('국내 거리 전체 보기에서는 글로벌 원격을 제외하고 국내 근무지만 거리순으로 정렬한다', async ({ page }) => {
@@ -802,7 +861,7 @@ test('국내 거리 전체 보기에서는 글로벌 원격을 제외하고 국�
   await expect(page.locator('.job-card').filter({ hasText: 'AI Creative QC Reviewer' })).toHaveCount(0);
 });
 
-test('지역 중심점 거리는 보수적 밴드로 정렬하고 지원 판단 메타를 카드와 상세에 노출한다', async ({ page }) => {
+test('지역 중심점 좌표는 거리로 쓰지 않고 실제 좌표만 거리순으로 정렬한다', async ({ page }) => {
   const coarse = job({
     ...work24LocalJobs[0],
     id: 'job:coarse-centroid',
@@ -847,7 +906,7 @@ test('지역 중심점 거리는 보수적 밴드로 정렬하고 지원 판단 
   await expect(page.locator('.job-card .title')).toHaveText(['정확 좌표 기반 사무 지원', '지역 중심점 기반 사무 지원']);
 
   const coarseCard = page.locator('.job-card', { hasText: '지역 중심점 기반 사무 지원' });
-  await expect(coarseCard.locator('.distance-note')).toContainText('주소 좌표 확인 전 거리 표시 보류');
+  await expect(coarseCard.locator('.distance-note')).toContainText('근무지 좌표 미확인');
   await expect(coarseCard.locator('.meta')).toContainText('근무 주5일 · 08:30~17:30');
   await expect(coarseCard.locator('.meta')).toContainText('기간 24개월');
   await expect(coarseCard.locator('.meta')).toContainText('우대 유사업무 경험 우대');
@@ -859,6 +918,94 @@ test('지역 중심점 거리는 보수적 밴드로 정렬하고 지원 판단 
   await expect(page.locator('#detailsMeta')).toContainText('기간 24개월');
   await expect(page.locator('#detailsMeta')).toContainText('우대 유사업무 경험 우대');
   await expect(page.locator('#detailsCompensationNote')).toContainText('식사 지원');
+});
+
+test('국내 fit·score 정렬은 실제 주소 거리를 늦은 동점 기준으로 쓰고 미확인은 뒤로 둔다', async ({ page }) => {
+  const near = distanceTieBreakJob('distance-near', 'Korean AI Data Evaluator 가까움', { lat: 35.8444, lon: 127.1737 });
+  const far = distanceTieBreakJob('distance-far', 'Korean AI Data Evaluator 먼 곳', { lat: 35.9000, lon: 127.2000 });
+  const unknown = distanceTieBreakJob('distance-unknown', 'Korean AI Data Evaluator 미확인', null);
+  await useFeed(page, () => feed([unknown, far, near]));
+  await page.goto('/munseong/');
+  await page.locator('#marketDomestic').click();
+
+  await expect(page.locator('#sort')).toHaveValue('fit');
+  await expect(page.locator('.job-card .title')).toHaveText([near.title, far.title, unknown.title]);
+
+  await openAdvancedFilters(page);
+  await page.locator('#sort').selectOption('score');
+  await expect(page.locator('.job-card .title')).toHaveText([near.title, far.title, unknown.title]);
+});
+
+test('해외 fit 정렬에는 국내 거리 동점 기준이 섞이지 않는다', async ({ page }) => {
+  const older = job({
+    id: 'overseas-distance-older', title: 'Korean AI Data Evaluator 해외 오래됨',
+    company: '해외 거리 테스트', url: 'https://example.com/job/overseas-older',
+    postedAt: '2026-09-01T00:00:00.000Z', domesticRegion: { lat: 35.8444, lon: 127.1737, coordinatePrecision: 'address' }
+  });
+  const newer = job({
+    id: 'overseas-distance-newer', title: 'Korean AI Data Evaluator 해외 최신',
+    company: '해외 거리 테스트', url: 'https://example.com/job/overseas-newer',
+    postedAt: '2026-09-20T00:00:00.000Z'
+  });
+  await useFeed(page, () => feed([older, newer]));
+  await page.goto('/munseong/');
+  await openAdvancedFilters(page);
+  await page.locator('#sort').selectOption('fit');
+  await expect(page.locator('.job-card .title').first()).toHaveText(newer.title);
+  await expect(page.locator('.job-card .distance-summary').first()).toBeHidden();
+});
+
+test('v8 국내 distance 저장값은 v9에서 fit으로 한 번만 바뀌고 다른 필터는 보존된다', async ({ page }) => {
+  const storedFilters = v8DefaultDomesticFilters('distance');
+  await page.addInitScript(({ filters }) => {
+    localStorage.setItem('jobMarketTab', 'domestic');
+    localStorage.setItem('jobFilterSchemaVersion', '8');
+    localStorage.setItem('jobFiltersByMarket', JSON.stringify({ domestic: filters }));
+  }, { filters: storedFilters });
+  await useFeed(page, () => feed([...defaultJobs, ...domesticJobs]));
+  await page.goto('/munseong/');
+
+  await expect(page.locator('#sort')).toHaveValue('fit');
+  await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
+  const stored = await readStoredState(page, (localStorage) => ({
+    version: localStorage.getItem('jobFilterSchemaVersion'),
+    domestic: JSON.parse(localStorage.getItem('jobFiltersByMarket') || '{}').domestic
+  }));
+  expect(stored.version).toBe('9');
+  expect(stored.domestic).toEqual({ ...storedFilters, sort: 'fit' });
+
+  await page.reload();
+  await expect(page.locator('#sort')).toHaveValue('fit');
+  await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
+});
+
+test('v8 백업의 국내 distance 기본값은 import 시 fit으로 바뀌고 다른 필터는 보존된다', async ({ page }) => {
+  await useFeed(page, () => feed([...defaultJobs, ...domesticJobs]));
+  await page.goto('/munseong/');
+  const filters = v8DefaultDomesticFilters('distance');
+  const legacyBackup = {
+    schema: 'job-search-radar-state',
+    version: 2,
+    filterSchemaVersion: 8,
+    marketTab: 'domestic',
+    favorites: [],
+    jobStates: {},
+    hiddenIds: [],
+    reviewedIds: [],
+    newIds: [],
+    manualJobs: [],
+    trackedJobs: {},
+    knownJobIds: [],
+    filtersByMarket: { domestic: filters }
+  };
+  await page.locator('#importStateFile').setInputFiles({
+    name: 'v8-filter-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacyBackup))
+  });
+  await expect(page.locator('#toastText')).toContainText('백업 상태를 현재 데이터에 병합했습니다');
+  await expect(page.locator('#sort')).toHaveValue('fit');
+  await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
 });
 
 test('국내·해외 탭의 검색과 지역 필터는 서로 독립적으로 reload 후 유지된다', async ({ page }) => {
@@ -933,17 +1080,17 @@ for (const legacySort of ['score', 'distance']) {
     await expect(page.locator('#remote')).toHaveValue('local');
     await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
     await expect(page.locator('#domesticLocality')).toHaveValue('전주·완주');
-    await expect(page.locator('#sort')).toHaveValue('distance');
+    await expect(page.locator('#sort')).toHaveValue('fit');
     const migrated = await readStoredState(page, (localStorage) => ({
       version: localStorage.getItem('jobFilterSchemaVersion'),
       domestic: JSON.parse(localStorage.getItem('jobFiltersByMarket') || '{}').domestic
     }));
-    expect(migrated.version).toBe('8');
+    expect(migrated.version).toBe('9');
     expect(migrated.domestic).toMatchObject({
       remote: 'local',
       domesticProvince: '전북특별자치도',
       domesticLocality: '전주·완주',
-      sort: 'distance'
+      sort: 'fit'
     });
 
     await page.reload();
@@ -967,11 +1114,11 @@ for (const legacySort of ['score', 'distance']) {
     await expect(page.locator('#remote')).toHaveValue('local');
     await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
     await expect(page.locator('#domesticLocality')).toHaveValue('전주·완주');
-    await expect(page.locator('#sort')).toHaveValue('distance');
+    await expect(page.locator('#sort')).toHaveValue('fit');
   });
 }
 
-test('v7 국내 필터가 과거 기본값과 조금이라도 다르면 사용자 설정을 보존한다', async ({ page }) => {
+  test('v7 국내 필터가 과거 기본값과 다르면 사용자가 고른 거리 정렬을 유지한다', async ({ page }) => {
   const customFilters = { ...legacyDomesticFilterDefaults('distance'), query: 'Jeonju' };
   await page.addInitScript(({ filters }) => {
     localStorage.setItem('jobMarketTab', 'domestic');
@@ -990,11 +1137,25 @@ test('v7 국내 필터가 과거 기본값과 조금이라도 다르면 사용�
     version: localStorage.getItem('jobFilterSchemaVersion'),
     domestic: JSON.parse(localStorage.getItem('jobFiltersByMarket') || '{}').domestic
   }));
-  expect(stored.version).toBe('8');
+  expect(stored.version).toBe('9');
   expect(stored.domestic).toEqual(customFilters);
 });
 
-test('구형 백업의 정확한 국내 기본값도 import 시 같은 v8 마이그레이션을 적용한다', async ({ page }) => {
+test('v8 국내 필터에서 distance를 직접 고른 흔적이 있으면 fit으로 바꾸지 않는다', async ({ page }) => {
+  const explicit = { ...v8DefaultDomesticFilters('distance'), query: 'Jeonju' };
+  await page.addInitScript(({ filters }) => {
+    localStorage.setItem('jobMarketTab', 'domestic');
+    localStorage.setItem('jobFilterSchemaVersion', '8');
+    localStorage.setItem('jobFiltersByMarket', JSON.stringify({ domestic: filters }));
+  }, { filters: explicit });
+  await useFeed(page, () => feed([...defaultJobs, ...domesticJobs]));
+  await page.goto('/munseong/');
+
+  await expect(page.locator('#query')).toHaveValue('Jeonju');
+  await expect(page.locator('#sort')).toHaveValue('distance');
+});
+
+test('구형 백업의 정확한 국내 기본값도 import 시 같은 v9 마이그레이션을 적용한다', async ({ page }) => {
   await useFeed(page, () => feed([...defaultJobs, ...domesticJobs, ...work24LocalJobs]));
   await page.goto('/munseong/');
   const legacyBackup = {
@@ -1023,10 +1184,10 @@ test('구형 백업의 정확한 국내 기본값도 import 시 같은 v8 마이
   await expect(page.locator('#remote')).toHaveValue('local');
   await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
   await expect(page.locator('#domesticLocality')).toHaveValue('전주·완주');
-  await expect(page.locator('#sort')).toHaveValue('distance');
+  await expect(page.locator('#sort')).toHaveValue('fit');
 });
 
-test('구형 백업의 재직렬화된 국내 기본값도 import 시 같은 v8 마이그레이션을 적용한다', async ({ page }) => {
+test('구형 백업의 재직렬화된 국내 기본값도 import 시 같은 v9 마이그레이션을 적용한다', async ({ page }) => {
   await useFeed(page, () => feed([...defaultJobs, ...domesticJobs, ...work24LocalJobs]));
   await page.goto('/munseong/');
   const legacyBackup = {
@@ -1054,7 +1215,7 @@ test('구형 백업의 재직렬화된 국내 기본값도 import 시 같은 v8 
   await expect(page.locator('#remote')).toHaveValue('local');
   await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
   await expect(page.locator('#domesticLocality')).toHaveValue('전주·완주');
-  await expect(page.locator('#sort')).toHaveValue('distance');
+  await expect(page.locator('#sort')).toHaveValue('fit');
 });
 
 test('구형 국내 필터의 null 값은 exact 기본값으로 간주하지 않는다', async ({ page }) => {
@@ -1066,13 +1227,13 @@ test('구형 국내 필터의 null 값은 exact 기본값으로 간주하지 않
   }, { filters: customFilters });
   await useFeed(page, () => feed([...defaultJobs, ...domesticJobs]));
   await page.goto('/munseong/');
-  await expect.poll(() => readStoredState(page, (storage) => storage.getItem('jobFilterSchemaVersion'))).toBe('8');
+  await expect.poll(() => readStoredState(page, (storage) => storage.getItem('jobFilterSchemaVersion'))).toBe('9');
 
   const stored = await readStoredState(page, (localStorage) => ({
     version: localStorage.getItem('jobFilterSchemaVersion'),
     domestic: JSON.parse(localStorage.getItem('jobFiltersByMarket') || '{}').domestic
   }));
-  expect(stored.version).toBe('8');
+  expect(stored.version).toBe('9');
   expect(stored.domestic.query).toBeNull();
   expect(stored.domestic.remote).toBe('');
   expect(stored.domestic.domesticProvince).toBe('');
@@ -1470,7 +1631,7 @@ test('상태 백업/가져오기는 지원함 상태와 필터를 복원한다',
   await expect(page.locator('#query')).toHaveValue('Jeonju');
   await expect(page.locator('#domesticProvince')).toHaveValue('전북특별자치도');
   await expect(page.locator('#domesticLocality')).toHaveValue('전주시 덕진구');
-  await expect(page.locator('#sort')).toHaveValue('distance');
+  await expect(page.locator('#sort')).toHaveValue('fit');
   await page.locator('#marketOverseas').click();
   await expect(page.locator('#source')).toHaveValue('RWS TrainAI');
   await page.selectOption('#statusFilter', 'applied');

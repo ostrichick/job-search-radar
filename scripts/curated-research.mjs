@@ -7,6 +7,34 @@ const SOURCE_NAMES = new Set(['RWS TrainAI', 'Welo Global', 'OneForma', 'LILT Pr
   'OpenTrain', 'Alignerr', 'Productive Playhouse', 'Company Careers',
   'KOWORK', 'JOBPLOY', '사람인', '전주교차로', 'Other original source']);
 const THIRTY_DAYS = 30 * 86400000;
+const WORK_ADDRESS_LABELS = new Set(['근무지', '근무장소', '근무예정지']);
+
+function compactEvidence(value) {
+  return String(value || '').normalize('NFKC').replace(/[\s:：,，.·]/g, '');
+}
+
+// Optional curated workplace address. It is only trusted when the item carries a
+// short excerpt copied from a labelled workplace line on the same source page.
+export function curatedWorkAddress(item) {
+  const address = String(item?.workAddress || '').trim();
+  const label = String(item?.workAddressLabel || '').trim();
+  const excerpt = String(item?.workAddressExcerpt || '').trim();
+  const evidenceUrl = sourceUrl(item?.workAddressEvidenceUrl);
+  if (!address || !label || !excerpt || !evidenceUrl) return null;
+  if (!WORK_ADDRESS_LABELS.has(label)) return null;
+  if (evidenceUrl !== sourceUrl(item?.url)) return null;
+  if (!/[가-힣0-9]+(?:로|길|동|읍|면|리)\s?\d+(?:-\d+)?/.test(address)) return null;
+  const needle = compactEvidence(label + address);
+  const haystack = compactEvidence(excerpt);
+  // The excerpt must begin with the workplace label ("종전 근무지" or "접수처" must not match).
+  if (!haystack.startsWith(needle)) return null;
+  // The complete building number must be present: "길 28" must not match "길 280".
+  if (/^[0-9-]/.test(haystack.slice(needle.length))) return null;
+  const district = address.match(/([가-힣]{2,}구)/)?.[1] || '';
+  // A district-less address (e.g. "서울특별시 논현로 610") cannot be tied to the posting.
+  if (!district || !String(item?.location || '').includes(district)) return null;
+  return address;
+}
 
 function isoDateOnly(raw) {
   if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
@@ -49,10 +77,12 @@ export function normalizeCuratedLead(item, { now = new Date().toISOString() } = 
   if (item.deadlineDate && (!deadlineDate || deadlineDate < now.slice(0, 10))) return null;
   const checks = item.requirementChecks ?? [];
   if (!Array.isArray(checks) || checks.some((c) => !c || !['hard', 'routine', 'satisfied'].includes(c.kind) || typeof c.label !== 'string' || !c.label.trim())) return null;
+  const workAddress = curatedWorkAddress(item);
   // The date describes a real source review, not a check on each scheduled refresh.
   return {
     id: 'curated:' + crypto.createHash('sha256').update(url).digest('hex').slice(0, 20),
     source: 'ChatGPT 수동 조사', platform: source, url, title, company, location,
+    ...(workAddress ? { workAddress, workAddressEvidence: 'detail_html', locationEvidenceLevel: 'source_structured' } : {}),
     remote: item.workplaceMode === 'remote', workplaceMode: item.workplaceMode,
     countryCode: item.countryCode === 'KR' ? 'KR' : '',
     type: String(item.type || '계약/형태 확인 필요').slice(0, 100),

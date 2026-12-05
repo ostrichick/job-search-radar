@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 
 export const ADDRESS_CACHE_FILE = 'config/address-coordinates.json';
 
@@ -8,8 +9,12 @@ export function addressCacheKey(value) {
 
 export function addressQuery(value) {
   return addressCacheKey(value)
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s*(?:\(주\)|주식회사|㈜)\s*/g, ' ')
     .replace(/,\s*(?:\d+층|\d+호|\d+-\d+호|지하\s*\d+층).*$/u, '')
+    .replace(/\s*\d+층.*$/u, ' ')
     .replace(/\s*\.\s*$/, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -24,7 +29,13 @@ export async function loadAddressCache(file) {
 
 export async function saveAddressCache(file, cache) {
   const sorted = Object.fromEntries(Object.entries(cache).sort(([a], [b]) => a.localeCompare(b, 'ko')));
-  await fs.writeFile(file, JSON.stringify(sorted, null, 2) + '\n', 'utf8');
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temporary, JSON.stringify(sorted, null, 2) + '\n', 'utf8');
+    await fs.rename(temporary, file);
+  } finally {
+    await fs.rm(temporary, { force: true });
+  }
 }
 
 function addressParts(value) {
@@ -56,6 +67,39 @@ async function nominatimSearch(params, { fetchImpl, timeoutMs }) {
   return Array.isArray(data) ? data[0] : null;
 }
 
+function normalizeToken(value) {
+  return String(value || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+}
+
+// Reject a Nominatim result that describes a different road/building than the
+// requested workplace address. A road-level match is allowed to come back as
+// precision "road" (the dashboard never uses it for distance), but it must never
+// be accepted as an address-level coordinate.
+export function matchesRequestedAddress(result, { road = '', neighborhood = '', city = '', district = '' } = {}) {
+  const target = road || neighborhood;
+  if (!target) return false;
+  const parsed = target.match(/^(.+?)\s*(?:산\s*)?(\d+(?:-\d+)?)$/);
+  if (!parsed) return false;
+  const [, requestedName, requestedNumber] = parsed;
+  const details = result?.address || {};
+  const returnedName = road
+    ? details.road
+    : (details.neighbourhood || details.suburb || details.quarter || details.village || '');
+  if (!returnedName || normalizeToken(returnedName) !== normalizeToken(requestedName)) return false;
+  const returnedNumber = String(details.house_number || '').trim();
+  if (returnedNumber && normalizeToken(returnedNumber) !== normalizeToken(requestedNumber)) return false;
+  // The returned point must sit in the same city/county and district as the
+  // requested workplace; a same-named road in another region is a different site.
+  const administrative = normalizeToken([
+    details.province, details.state, details.region, details.city, details.town,
+    details.municipality, details.county, details.city_district, details.district,
+    details.borough, result?.display_name
+  ].filter(Boolean).join(' '));
+  if (city && !administrative.includes(normalizeToken(city))) return false;
+  if (district && !administrative.includes(normalizeToken(district))) return false;
+  return true;
+}
+
 export async function geocodeAddress(address, { fetchImpl = fetch, timeoutMs = 15000, now = new Date().toISOString() } = {}) {
   const { clean, city, district, road, neighborhood } = addressParts(address);
   if (!clean) return null;
@@ -79,11 +123,17 @@ export async function geocodeAddress(address, { fetchImpl = fetch, timeoutMs = 1
   if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
       lat < 33 || lat > 39 || lon < 124 || lon > 132 || (countryCode && countryCode !== 'kr')) return null;
   const type = String(result?.addresstype || result?.type || '').toLowerCase();
-  const precision = result?.address?.house_number || ['house', 'building', 'apartments', 'residential'].includes(type)
+  if (!matchesRequestedAddress(result, { road, neighborhood, city, district })) return null;
+  const hasHouseNumber = Boolean(result?.address?.house_number);
+  const roadLike = result?.category === 'highway' || ['road', 'street', 'footway', 'pedestrian', 'unclassified', 'tertiary', 'secondary', 'primary', 'trunk', 'residential', 'service', 'living_street', 'motorway'].includes(type);
+  const precision = hasHouseNumber || ['house', 'building', 'apartments'].includes(type)
     ? 'address'
-    : result?.category === 'highway' || ['road', 'street', 'footway', 'pedestrian', 'unclassified', 'tertiary', 'secondary', 'primary', 'trunk', 'residential', 'service', 'living_street', 'motorway'].includes(type)
+    : roadLike
       ? 'road'
       : 'neighbourhood';
+  // Address precision requires the building number to be confirmed by the
+  // provider; otherwise the point is only the road/building centroid.
+  if (precision === 'address' && !hasHouseNumber) return null;
   return {
     lat, lon,
     displayName: String(result?.display_name || clean).slice(0, 300),

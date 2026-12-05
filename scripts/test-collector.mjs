@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { collectJeonbukPublic } from './jeonbuk-public.mjs';
 import { incruitJeonbukRssUrl, parseIncruitJeonbukRss } from './incruit-rss.mjs';
 import {
-  defaultLocationReference,
   domesticProvinceOptions,
   domesticRegionFor,
   marketScopesFor,
@@ -371,6 +370,21 @@ assert.equal(preservedFailure.listingStatus, 'source_error');
 assert.equal(preservedFailure.stale, true);
 assert.equal(preservedFailure.score, 80);
 
+const preservedCentroidFailure = markPreservedSourceFailure({
+  listingStatus: 'verified_open', score: 100,
+  domesticRegion: { lat: 35.8237631, lon: 127.1472805, coordinatePrecision: 'city', coordinateLabel: '전북특별자치도 전주시', coordinateSource: 'OpenStreetMap Nominatim' }
+});
+assert.equal(preservedCentroidFailure.domesticRegion.lat, undefined,
+  'preserved source-failure rows must not keep a legacy centroid latitude');
+assert.equal(preservedCentroidFailure.domesticRegion.coordinatePrecision, undefined,
+  'preserved source-failure rows must not keep a legacy centroid precision');
+const preservedAddressFailure = markPreservedSourceFailure({
+  listingStatus: 'verified_open', score: 100,
+  domesticRegion: { lat: 35.8444, lon: 127.1737, coordinatePrecision: 'address', coordinateLabel: '전북특별자치도 전주시 덕진구 금암동 1', coordinateSource: 'OpenStreetMap Nominatim address search' }
+});
+assert.equal(preservedAddressFailure.domesticRegion.lat, 35.8444,
+  'preserved source-failure rows keep an address-level coordinate');
+
 const legacyLocalPreservedFailure = markPreservedSourceFailure({
   source: '알바천국',
   sourceListingState: 'public_detail',
@@ -424,8 +438,8 @@ assert.deepEqual(sanjeongDomestic.marketScopes, ['domestic']);
 assert.equal(sanjeongDomestic.domesticRegion.province, '전북특별자치도');
 assert.equal(sanjeongDomestic.domesticRegion.locality, '전주시 덕진구');
 assert.equal(sanjeongDomestic.domesticRegion.neighborhood, '산정동');
-assert.equal(sanjeongDomestic.domesticRegion.lat, defaultLocationReference.lat);
-assert.equal(sanjeongDomestic.domesticRegion.coordinatePrecision, 'neighborhood');
+assert.equal(sanjeongDomestic.domesticRegion.lat, undefined, 'a neighborhood name alone must not inherit a region-centre coordinate');
+assert.equal(sanjeongDomestic.domesticRegion.coordinatePrecision, undefined, 'region precision must not masquerade as address coordinates');
 assert.deepEqual(marketScopesFor(sanjeongDomestic), ['domestic']);
 assert.equal(domesticRegionFor({ location: 'South Korea + 6개 국가', countryCode: 'KR' }), null);
 const jeonjuAlias = domesticRegionFor({ location: 'Jeonju, South Korea', countryCode: 'KR' });
@@ -474,8 +488,7 @@ assert.equal(wanjuStructured.city, '완주군');
 assert.equal(wanjuStructured.district, '', 'county-level Wanju must not be duplicated as both city and district');
 assert.equal(wanjuStructured.neighborhood, '소양면');
 assert.equal(wanjuStructured.locality, '완주군');
-assert.equal(wanjuStructured.coordinatePrecision, 'city');
-assert.equal(wanjuStructured.coordinateLabel, '전북특별자치도 완주군');
+assert.equal(wanjuStructured.lat, undefined, 'a county centroid must not be used as a workplace coordinate');
 
 const work24Rows = parseWork24ListXml(`<?xml version="1.0" encoding="UTF-8"?>
 <wantedRoot>
@@ -524,7 +537,7 @@ assert.equal(work24Office.domesticRegion.city, '전주시');
 assert.equal(work24Office.domesticRegion.district, '덕진구');
 assert.equal(work24Office.domesticRegion.neighborhood, '금암동');
 assert.equal(work24Office.domesticRegion.precision, 'address');
-assert.equal(work24Office.domesticRegion.coordinatePrecision, 'district');
+assert.equal(work24Office.domesticRegion.lat, undefined, 'a district centroid must not be used when the address has no geocode');
 assert.match(work24Office.url, /wantedAuthNo=K161132610050001/);
 assert.equal(work24Office.deadlineType, 'fixed');
 assert.equal(work24Office.deadlineDate, '2099-12-31');
@@ -2325,6 +2338,36 @@ const legacyLocalMissing = carryRecentlyMissing([], [{
 }], now)[0];
 assert.equal(legacyLocalMissing.workAddressEvidence, 'detail_structured',
   'archived legacy local detail rows must retain safely inferable workplace provenance');
+const cityCentroidMissing = carryRecentlyMissing([], [{
+  ...disappeared,
+  id: 'job:city-centroid-missing',
+  source: '전주시 공공기관',
+  sourceKind: 'official_government',
+  sourceListingState: 'public_list',
+  title: '전주시 한국어 교육 행정 기간제',
+  company: '전주시',
+  tags: ['한국어'],
+  location: '전북특별자치도 전주시',
+  remote: false,
+  workplaceMode: 'onsite',
+  domesticRegion: {
+    country: '대한민국',
+    province: '전북특별자치도',
+    city: '전주시',
+    precision: 'city',
+    evidenceLevel: 'source_text',
+    lat: 35.8237631,
+    lon: 127.1472805,
+    coordinatePrecision: 'city',
+    coordinateLabel: '전북특별자치도 전주시',
+    coordinateSource: 'OpenStreetMap Nominatim'
+  },
+  score: 5
+}], now)[0];
+assert.equal(cityCentroidMissing.domesticRegion.lat, undefined,
+  'carried-forward jobs must not keep a legacy city-centroid latitude');
+assert.equal(cityCentroidMissing.domesticRegion.coordinatePrecision, undefined,
+  'carried-forward jobs must not keep a legacy centroid precision');
 const nonKoreanOneFormaMissing = carryRecentlyMissing([], [{
   ...disappeared,
   source: 'OneForma',
@@ -2623,7 +2666,7 @@ const kraftonLocalization = normalizeJob({
 assert.equal(kraftonLocalization.sourceKind, 'official_ats');
 assert.deepEqual(kraftonLocalization.marketScopes, ['domestic']);
 assert.equal(kraftonLocalization.domesticRegion.province, '서울특별시');
-assert.equal(kraftonLocalization.domesticRegion.coordinatePrecision, 'city');
+assert.equal(kraftonLocalization.domesticRegion.coordinatePrecision, undefined, 'a city name alone must not produce a coordinate');
 assert.equal(kraftonLocalization.requirementsStatus, 'hard_check');
 assert.ok(kraftonLocalization.score < 20, 'professional game localization experience must not be inferred from Korean teaching');
 assert.match(kraftonLocalization.fitWarning, /로컬라이제이션/);
@@ -2701,7 +2744,7 @@ assert.equal(channelDataAnalyst.category, '조사·데이터');
 assert.equal(channelDataAnalyst.workplaceMode, 'hybrid');
 assert.equal(channelDataAnalyst.domesticRegion.province, '서울특별시');
 assert.equal(channelDataAnalyst.domesticRegion.district, '강남구');
-assert.equal(channelDataAnalyst.domesticRegion.coordinatePrecision, 'district');
+assert.equal(channelDataAnalyst.domesticRegion.coordinatePrecision, undefined, 'a district name alone must not produce a coordinate');
 assert.equal(channelDataAnalyst.requirementsStatus, 'hard_check');
 assert.ok(channelDataAnalyst.score < 20, 'mandatory DA experience and SQL must keep Channel Data Analyst out of default recommendations');
 assert.match(channelDataAnalyst.fitWarning, /데이터 분석 실무 1년 이상·SQL/);

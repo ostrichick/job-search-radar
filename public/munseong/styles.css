@@ -81,7 +81,7 @@ dialog { border: 0; border-radius: var(--radius-xl); width: min(660px, calc(100v
 .distance-summary[hidden], .details-distance[hidden] { display: none; }
 
 /* Touch targets: dense card and toolbar actions still need 44px hit areas. */
-.apply, .details { min-height: 44px; }
+.apply, .details, .map { min-height: 44px; }
 body .button.compact { min-height: 44px; }
 
 /* Screen-reader-only status text (result count announcement). */
@@ -109,3 +109,10 @@ body .button.compact { min-height: 44px; }
 .toast-layer .toast { position: static; left: auto; bottom: auto; max-width: 100%; transform: none; }
 
 
+
+/* Address check cues (Munseong): outline survives the hover box-shadow. */
+.job-card.address-missing { outline: 3px solid var(--status-danger-outline); outline-offset: 2px; }
+.job-card.address-unverified { outline: 3px solid var(--status-warn-outline); outline-offset: 2px; }
+.address-flag { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; margin: 8px 0 0; padding: 4px 9px; border: 1px solid transparent; border-radius: var(--radius-pill); font-size: 12px; font-weight: 800; letter-spacing: .01em; }
+.address-flag.missing { background: var(--status-danger-soft); border-color: var(--status-danger-border); color: var(--status-danger-text); }
+.address-flag.unverified { background: var(--status-warn-soft); border-color: var(--status-warn-border); color: var(--status-warn-text); }

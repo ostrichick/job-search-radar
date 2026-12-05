@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { normalizeCuratedLead, collectCuratedLeads } from './curated-research.mjs';
-import { normalizeJob, reconcileVerificationHistory, recommendationCollapseRisk } from './collect-jobs.mjs';
+import { normalizeCuratedLead, collectCuratedLeads, curatedWorkAddress } from './curated-research.mjs';
+import { normalizeJob, addressCoordinateLookup, reconcileVerificationHistory, recommendationCollapseRisk } from './collect-jobs.mjs';
+import { addressCacheKey } from './address-geocoder.mjs';
 
 const now = '2026-10-19T12:40:00.000Z';
 const sample = {
@@ -50,6 +51,66 @@ assert.equal(normalizeCuratedLead({ ...sample, originalSource: 'Unidentified pla
 assert.equal(normalizeCuratedLead({ ...sample, deadlineDate: '2026-10-18' }, { now }), null);
 assert.equal(normalizeCuratedLead({ ...sample, postedAt: '2026-13-40' }, { now }), null);
 assert.equal(normalizeCuratedLead({ ...sample, reviewedAt: '2026-09-15T08:30:00.000Z' }, { now }), null);
+
+// Curated workplace address: only a labelled excerpt on the same source page is trusted.
+const addressSample = {
+  ...sample,
+  location: '서울 구로구 (마리오타워)',
+  workplaceMode: 'onsite',
+  workAddress: '서울특별시 구로구 디지털로30길 28',
+  workAddressLabel: '근무지',
+  workAddressEvidenceUrl: sample.url,
+  workAddressExcerpt: '근무지: 서울특별시 구로구 디지털로 30길 28'
+};
+const monoSample = {
+  ...sample,
+  url: 'https://jobs.example.org/openings/team-mono',
+  workAddressEvidenceUrl: 'https://jobs.example.org/openings/team-mono',
+  location: '서울 용산구 (유연한 재택·원격)',
+  workplaceMode: 'hybrid',
+  workAddress: '서울특별시 용산구 한강대로52길 17-3',
+  workAddressLabel: '근무지',
+  workAddressExcerpt: '근무지 서울특별시 용산구 한강대로52길 17-3'
+};
+const addressed = normalizeCuratedLead(addressSample, { now });
+const addressedMono = normalizeCuratedLead(monoSample, { now });
+const control = normalizeCuratedLead(sample, { now });
+for (const [label, lead, expected] of [
+  ['weavers', addressed, '서울특별시 구로구 디지털로30길 28'],
+  ['team mono', addressedMono, '서울특별시 용산구 한강대로52길 17-3']
+]) {
+  assert.equal(lead.workAddress, expected, label);
+  assert.equal(lead.workAddressEvidence, 'detail_html', label);
+  assert.equal(lead.locationEvidenceLevel, 'source_structured', label);
+}
+assert.equal(control.workAddress, undefined, 'control posting has no address');
+for (const [label, patch] of Object.entries({
+  'incomplete building number': { workAddressExcerpt: '근무지: 서울특별시 구로구 디지털로30길 280' },
+  'non-workplace label': { workAddressLabel: '접수처', workAddressExcerpt: '접수처: 서울특별시 구로구 디지털로 30길 28' },
+  'nested label': { workAddressExcerpt: '종전 근무지: 서울특별시 구로구 디지털로 30길 28' },
+  'district mismatch': { workAddress: '서울특별시 강남구 논현로 610', workAddressExcerpt: '근무지: 서울특별시 강남구 논현로 610' },
+  'district-less address': { workAddress: '서울특별시 논현로 610', workAddressExcerpt: '근무지: 서울특별시 논현로 610' },
+  'address absent from excerpt': { workAddressExcerpt: '근무지: 서울 구로구 마리오타워' },
+  'evidence on another page': { workAddressEvidenceUrl: 'https://jobs.example.org/other' }
+})) {
+  const rejected = normalizeCuratedLead({ ...addressSample, ...patch }, { now });
+  assert.ok(rejected, `curated item must stay in the feed: ${label}`);
+  assert.equal(rejected.workAddress, undefined, label);
+}
+const addressCache = {
+  [addressCacheKey(addressSample.workAddress)]: {
+    lat: 37.4821079378772, lon: 126.895281502292, displayName: '서울 구로구 디지털로30길 28',
+    precision: 'address', addressType: 'ROAD_ADDR', source: 'Kakao Local API', checkedAt: now
+  },
+  [addressCacheKey(monoSample.workAddress)]: {
+    lat: 37.5321868244311, lon: 126.972072626978, displayName: '서울 용산구 한강대로52길 17-3',
+    precision: 'address', addressType: 'ROAD_ADDR', source: 'Kakao Local API', checkedAt: now
+  }
+};
+assert.ok(addressCoordinateLookup(addressCache, addressSample.workAddress), 'weavers gains coordinates');
+assert.ok(addressCoordinateLookup(addressCache, monoSample.workAddress), 'team mono gains coordinates');
+assert.equal(addressCoordinateLookup(addressCache, control.workAddress), null, 'control has no coordinates');
+assert.equal(normalizeCuratedLead({ ...sample, workAddress: '서울특별시 구로구 디지털로30길 28' }, { now }).workAddress, undefined, 'address without labelled evidence is ignored');
 
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'job-radar-curated-'));
 try {

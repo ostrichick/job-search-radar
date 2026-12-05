@@ -53,12 +53,80 @@ export function parseJeonjuPublicList(html, page = 1) {
   return rows;
 }
 
+const WORKPLACE_LABEL = /근\s*무\s*장\s*소|근\s*무\s*지|소\s*재\s*지/;
+const NON_WORKPLACE_CONTEXT = /접\s*수|제\s*출|문\s*의|방\s*문|우\s*편|이\s*메\s*일/;
+const ADDRESS_ADMIN = '(?:전주시|완주군|군산시|익산시|정읍시|남원시|김제시)';
+const ADDRESS_SUB = '(?:완산구|덕진구|[가-힣]{2,}(?:읍|면))';
+const ADDRESS_PREFIX = `(?:전북특별자치도|전라북도|전북)?\\s*(?:${ADDRESS_ADMIN}\\s*)?(?:${ADDRESS_SUB}\\s*)?`;
+const ROAD_ADDRESS = new RegExp(`${ADDRESS_PREFIX}[가-힣0-9]{2,}(?:로|길)\\s*\\d+(?:-\\d+)?`, 'g');
+const LOT_ADDRESS = new RegExp(
+  `(?:전북특별자치도|전라북도|전북)?\\s*${ADDRESS_ADMIN}\\s*(?:${ADDRESS_SUB}\\s*)?[가-힣0-9]{2,}(?:동|리|가)\\s*\\d+(?:-\\d+)?`
+  + `|(?:전북특별자치도|전라북도|전북)?\\s*(?:${ADDRESS_ADMIN}\\s*)?${ADDRESS_SUB}\\s*[가-힣0-9]{2,}(?:동|리|가)\\s*\\d+(?:-\\d+)?`,
+  'g'
+);
+const ADDRESS_START = new RegExp(
+  `^(?:(?:전북특별자치도|전라북도|전북)\\s*)?(?:${ADDRESS_ADMIN}\\s*)(?:${ADDRESS_SUB}\\s*)?[가-힣0-9]{2,}(?:로|길|동|리|가)\\s*\\d`
+  + `|^(?:(?:전북특별자치도|전라북도|전북)\\s*)?(?:완산구|덕진구)\\s*[가-힣0-9]{2,}(?:로|길|동|리|가)\\s*\\d`
+);
+
+function bodyContainer(html) {
+  const raw = String(html || '');
+  const start = raw.search(/<div[^>]*class="[^"]*\bview-con\b/i);
+  if (start < 0) return raw;
+  const tail = raw.slice(start);
+  const end = tail.search(/<div[^>]*class="[^"]*\bview-list\b/i);
+  return end > 0 ? tail.slice(0, end) : tail;
+}
+
+const BLOCK_BREAK = '\u0001';
+function bodyLines(html) {
+  const scoped = bodyContainer(html);
+  const withBreaks = scoped.replace(/<\s*(?:br|\/p|\/div|\/li|\/tr|\/td|\/th)\b[^>]*>/gi, BLOCK_BREAK);
+  return decode(withBreaks)
+    .split(BLOCK_BREAK)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function normalizeWorkAddress(address) {
+  const value = String(address || '').replace(/\s+/g, ' ').trim();
+  if (!value) return '';
+  if (/^(?:전북특별자치도|전라북도|전북)\s/.test(value)) return value;
+  if (/^(?:전주시|완주군|군산시|익산시|정읍시|남원시|김제시)\s/.test(value)) return `전북특별자치도 ${value}`;
+  if (/^(?:완산구|덕진구)\s/.test(value)) return `전북특별자치도 전주시 ${value}`;
+  // Without a city/county/district prefix we cannot tell whether the address
+  // belongs to Jeonju or a neighbouring county. Leave it unknown rather than guess.
+  return '';
+}
+
+export function parseJeonjuPublicWorkAddress(html) {
+  const lines = bodyLines(html);
+  const addresses = new Set();
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!WORKPLACE_LABEL.test(line)) continue;
+    if (NON_WORKPLACE_CONTEXT.test(line)) continue;
+    const candidates = [line];
+    // In table layouts the value can sit on the next line. Only accept it when
+    // the label line itself is short and the next line starts with an address;
+    // this prevents an unrelated reception-desk or footer address from leaking.
+    const next = lines[index + 1];
+    if (line.length <= 40 && next && ADDRESS_START.test(next) && !NON_WORKPLACE_CONTEXT.test(next)) {
+      candidates.push(next);
+    }
+    for (const candidate of candidates) {
+      for (const found of candidate.matchAll(ROAD_ADDRESS)) addresses.add(normalizeWorkAddress(found[0]));
+      for (const found of candidate.matchAll(LOT_ADDRESS)) addresses.add(normalizeWorkAddress(found[0]));
+    }
+  }
+  // Multiple distinct workplaces cannot be represented by one coordinate.
+  const unique = [...addresses].filter(Boolean);
+  return unique.length === 1 ? unique[0] : '';
+}
+
 async function detailWorkAddress(fetchText, url) {
   try {
-    const body = decode(await fetchText(url));
-    const match = body.match(/(?:주소|소재지|근무지|사업장)[:\s]*((?:전북특별자치도|전라북도|전북)?\s*전주시[^.]{0,80})/i)
-      || body.match(/((?:전북특별자치도|전라북도|전북)\s*전주시[^.]{0,80})/i);
-    return match ? match[1].replace(/\s+/g, ' ').trim() : '';
+    return parseJeonjuPublicWorkAddress(await fetchText(url));
   } catch { return ''; }
 }
 

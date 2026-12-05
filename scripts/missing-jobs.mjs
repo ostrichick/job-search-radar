@@ -1,6 +1,14 @@
 import crypto from 'node:crypto';
 import { isFutureOnlyProductivePlayhouse } from './expanded-remote-sources.mjs';
 export function createMissingJobRules({ normalizedUrl, relevantToProfile, isOfficialKind, appendLimitedHistory, contentFingerprint, sourceMeta, derivePaymentEvidence, eligibilityFor, normalizeWorkplaceMode, domesticRegionFor, marketScopesFor, legacyLocalWorkAddressEvidence, extractSalary }) {
+// A carried-forward job must not inherit a coordinate that the current
+// collection policy would not produce (for example, an old city-centroid
+// fallback). Coordinates are re-attached only from the recalculated region.
+function withoutRegionCoordinates(region) {
+  if (!region) return null;
+  const { lat, lon, coordinatePrecision, coordinateLabel, coordinateSource, coordinateCheckedAt, ...rest } = region;
+  return rest;
+}
 function carryForwardLegacyIds(jobs, previousJobs = []) {
   const previousByRawId = new Map();
   for (const previous of previousJobs || []) {
@@ -120,8 +128,8 @@ function carryRecentlyMissing(jobs, previousJobs = [], now = Date.now()) {
     const carriedDomesticRegion = carriedWorkplaceMode === 'remote'
       ? null
       : recalculatedDomesticRegion
-        ? { ...(previous.domesticRegion || {}), ...recalculatedDomesticRegion }
-        : previous.domesticRegion || null;
+        ? { ...withoutRegionCoordinates(previous.domesticRegion), ...recalculatedDomesticRegion }
+        : withoutRegionCoordinates(previous.domesticRegion);
     const carriedMarketScopes = marketScopesFor({ ...previous, remote: carriedRemote, workplaceMode: carriedWorkplaceMode, domesticRegion: carriedDomesticRegion });
     const carriedWorkAddressEvidence = legacyLocalWorkAddressEvidence(previous);
     carried.push({

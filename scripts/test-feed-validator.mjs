@@ -9,7 +9,22 @@ import { getProfile } from '../public/munseong/profiles.js';
 const recommendationProfile = getProfile('munseong');
 
 const root = process.cwd();
-const baseline = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'jobs.json'), 'utf8'));
+const ADDRESS_COORDINATE_PRECISIONS = new Set(['address', 'building', 'exact', 'coordinates']);
+// The tracked baseline predates the rule that distance may only use a verified
+// workplace address. Strip its region-centroid coordinates so fixtures describe
+// the current contract instead of the retired city-centre fallback.
+function withoutRegionCentroids(feed) {
+  for (const job of feed.jobs) {
+    const region = job?.domesticRegion;
+    if (!region || region.lat === undefined || region.lat === null) continue;
+    if (ADDRESS_COORDINATE_PRECISIONS.has(region.coordinatePrecision)) continue;
+    for (const key of ['lat', 'lon', 'coordinatePrecision', 'coordinateLabel', 'coordinateSource', 'coordinateCheckedAt', 'coordinateAddressType']) {
+      delete region[key];
+    }
+  }
+  return feed;
+}
+const baseline = withoutRegionCentroids(JSON.parse(fs.readFileSync(path.join(root, 'docs', 'jobs.json'), 'utf8')));
 const localSources = new Set(['알바몬', '알바천국', '잡코리아', '사람인', '인크루트']);
 const templateIndex = baseline.jobs.findIndex((job) =>
   localSources.has(job.source)
