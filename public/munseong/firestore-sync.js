@@ -1,4 +1,5 @@
 import { mergeStorageChanges } from './backup-rules.js';
+import { fingerprintHidden } from './sync-link.js';
 import { firebaseConfig, syncRooms, syncSchemaVersion } from './firebase-config.js';
 
 const APP_URL = 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
@@ -19,11 +20,12 @@ const json = (raw, fallback) => {
   }
 };
 
-function seedLocalValues() {
+function seedLocalValues(profileId) {
   const values = {};
   for (const key of localOnlyKeys) {
     try {
-      const raw = globalThis.localStorage?.getItem(key);
+      const raw = globalThis.localStorage?.getItem(`jobRadarLocal:${profileId}:${key}`)
+        ?? globalThis.localStorage?.getItem(key);
       if (raw !== null && raw !== undefined) values[key] = raw;
     } catch { /* storage may be blocked */ }
   }
@@ -75,6 +77,15 @@ function trackedDocFromValues(values, revision) {
   };
 }
 
+function hasAnyState(values) {
+  const nonEmpty = (raw) => {
+    const value = json(raw, null);
+    return Array.isArray(value) ? value.length > 0 : Boolean(value && Object.keys(value).length);
+  };
+  return ['jobHidden', 'jobFavorites', 'reviewedJobIds', 'jobStates', 'trackedJobs', 'manualJobs']
+    .some((key) => nonEmpty(values[key]));
+}
+
 async function readLegacyIndexedDb(dbName) {
   try {
     if (!globalThis.indexedDB) return {};
@@ -103,7 +114,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
   if (!roomId) throw new Error(`공유 상태 roomId가 없습니다: ${profileId}`);
 
   const listeners = new Set();
-  let values = seedLocalValues();
+  let values = seedLocalValues(profileId);
   let base = structuredClone(values);
   let revision = 0;
   let failure = null;
@@ -127,7 +138,7 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
       if (failure) return;
       values[key] = String(value);
       if (localOnlyKeys.includes(key)) {
-        try { globalThis.localStorage?.setItem(key, values[key]); } catch { /* ignore */ }
+        try { globalThis.localStorage?.setItem(`jobRadarLocal:${profileId}:${key}`, values[key]); } catch { /* ignore */ }
       }
     },
     snapshot: () => structuredClone(values),
@@ -151,11 +162,32 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     return remote;
   }
 
-  async function writeRemote(mergedValues, nextRoomRevision, nextTrackedRevision) {
-    await fs.runTransaction(db, async (tx) => {
-      tx.set(roomRef, roomDocFromValues(mergedValues, nextRoomRevision));
-      tx.set(trackedRef, trackedDocFromValues(mergedValues, nextTrackedRevision));
+  // One-time union import of this device's previous local state. The marker is
+  // written only after success, so a cleared remote document never re-imports
+  // data that the user deliberately removed.
+  async function importLocalOnce(imported) {
+    const result = await fs.runTransaction(db, async (tx) => {
+      const roomSnap = await tx.get(roomRef);
+      const trackedSnap = await tx.get(trackedRef);
+      if (!roomSnap.exists()) return { skipped: 'no-document' };
+      const room = roomSnap.data();
+      const remote = valuesFromDocs(room, trackedSnap.exists() ? trackedSnap.data() : null);
+      const merged = mergeStorageChanges(remote, {}, imported);
+      if (JSON.stringify(merged) === JSON.stringify(remote)) {
+        return { merged: remote, revision: Number(room.revision || 0), changed: false };
+      }
+      const nextRevision = Number(room.revision || 0) + 1;
+      const nextTracked = Number(trackedSnap.data()?.revision || 0) + 1;
+      tx.set(roomRef, roomDocFromValues(merged, nextRevision));
+      tx.set(trackedRef, trackedDocFromValues(merged, nextTracked));
+      return { merged, revision: nextRevision, changed: true };
     });
+    if (result.merged) {
+      revision = result.revision;
+      values = { ...values, ...result.merged };
+      base = structuredClone(values);
+    }
+    return result;
   }
 
   function commit(mode = 'edit', options = {}) {
@@ -170,24 +202,55 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
       const result = await fs.runTransaction(db, async (tx) => {
         const roomSnap = await tx.get(roomRef);
         const trackedSnap = await tx.get(trackedRef);
-        if (!roomSnap.exists()) throw new Error('공유 상태 문서를 찾을 수 없습니다.');
-        const remote = valuesFromDocs(roomSnap.data(), trackedSnap.exists() ? trackedSnap.data() : null);
+        if (!roomSnap.exists()) return { aborted: 'no-document' };
+        const room = roomSnap.data();
+        const remote = valuesFromDocs(room, trackedSnap.exists() ? trackedSnap.data() : null);
+        if (mode === 'replace-hidden' && options.expectBaseline !== undefined) {
+          const fingerprint = fingerprintHidden(json(remote.jobHidden, []), json(remote.jobHiddenReasons, {}));
+          if (fingerprint !== options.expectBaseline) {
+            return {
+              aborted: 'baseline-changed',
+              remote,
+              latestHiddenIds: json(remote.jobHidden, []),
+              latestHiddenReasons: json(remote.jobHiddenReasons, {})
+            };
+          }
+        }
         const merged = mergeStorageChanges(remote, before, after, mode, options.replace);
         for (const key of localOnlyKeys) {
           if (Object.hasOwn(after, key)) merged[key] = after[key];
           else delete merged[key];
         }
-        const nextRevision = Math.max(Number(roomSnap.data().revision || 0), revision) + 1;
-        const nextTrackedRevision = Number(trackedSnap.data()?.revision || 0) + 1;
+        const nextRevision = Math.max(Number(room.revision || 0), revision) + 1;
+        const nextTracked = Number(trackedSnap.data()?.revision || 0) + 1;
         tx.set(roomRef, roomDocFromValues(merged, nextRevision));
-        tx.set(trackedRef, trackedDocFromValues(merged, nextTrackedRevision));
+        tx.set(trackedRef, trackedDocFromValues(merged, nextTracked));
         return { merged, revision: nextRevision };
       });
+      if (result.aborted) {
+        if (result.remote) {
+          values = { ...values, ...result.remote };
+          base = structuredClone(values);
+        }
+        notify('change');
+        return result;
+      }
       revision = result.revision;
       if (queued === 1) {
         values = { ...result.merged };
         base = structuredClone(values);
       }
+      // Apply a remote write that landed while this commit was in flight.
+      try {
+        const snap = await fs.getDoc(roomRef);
+        if (snap.exists() && Number(snap.data().revision || 0) > revision) {
+          const tracked = await fs.getDoc(trackedRef);
+          const incoming = valuesFromDocs(snap.data(), tracked.exists() ? tracked.data() : null);
+          revision = Number(snap.data().revision || 0);
+          values = { ...values, ...incoming };
+          base = structuredClone(values);
+        }
+      } catch { /* keep the committed state */ }
       notify('change');
       return { applied: true };
     }).catch(async (error) => {
@@ -220,41 +283,27 @@ export async function createFirestoreStorage({ dbName = 'job-search-radar', prof
     roomRef = fs.doc(db, 'rooms', roomId);
     trackedRef = fs.doc(db, 'rooms', roomId, 'data', 'tracked');
 
-    const [roomDocSnap, trackedDocSnap] = await Promise.all([fs.getDoc(roomRef), fs.getDoc(trackedRef)]);
-    if (!roomDocSnap.exists()) throw new Error('공유 상태 문서가 없습니다. Firebase 설정을 확인해 주세요.');
-    const room = roomDocSnap.data();
+    const [roomSnap, trackedSnap] = await Promise.all([fs.getDoc(roomRef), fs.getDoc(trackedRef)]);
+    if (!roomSnap.exists()) throw new Error('공유 상태 문서가 없습니다. Firebase 설정을 확인해 주세요.');
+    const room = roomSnap.data();
     revision = Number(room.revision || 0);
-    const remote = valuesFromDocs(room, trackedDocSnap.exists() ? trackedDocSnap.data() : null);
+    const remote = valuesFromDocs(room, trackedSnap.exists() ? trackedSnap.data() : null);
     values = { ...values, ...remote };
     base = structuredClone(remote);
-    const initialized = room.initialized === true;
-    const hasRemoteState = (() => {
-      const parsed = valuesFromDocs(room, trackedDocSnap.exists() ? trackedDocSnap.data() : null);
-      const nonEmpty = (raw) => {
-        const value = json(raw, null);
-        return Array.isArray(value) ? value.length > 0 : Boolean(value && Object.keys(value).length);
-      };
-      return ['jobHidden', 'jobFavorites', 'reviewedJobIds', 'jobStates', 'trackedJobs', 'manualJobs']
-        .some((key) => nonEmpty(parsed[key]));
-    })();
 
-    if (!initialized || !hasRemoteState) {
+    const markerKey = `jobRadarSyncImported:${profileId}`;
+    let marker = null;
+    try { marker = globalThis.localStorage?.getItem(markerKey) || null; } catch { /* blocked */ }
+    if (!marker) {
       const imported = initialize ? await initialize() : await readLegacyIndexedDb(dbName);
-      const importedValues = imported && typeof imported === 'object' ? imported : {};
-      const merged = !initialized
-        ? { ...remote, ...importedValues }
-        : mergeStorageChanges(remote, {}, importedValues);
-      for (const key of localOnlyKeys) if (Object.hasOwn(values, key)) merged[key] = values[key];
-      const nextRevision = revision + 1;
-      await writeRemote(merged, nextRevision, Number(trackedDocSnap.data()?.revision || 0) + 1);
-      revision = nextRevision;
-      values = { ...merged };
-      base = structuredClone(values);
-    } else if (!trackedDocSnap.exists()) {
-      // The tracked document is created and maintained by this client.
-      await writeRemote(values, revision + 1, 1);
-      revision += 1;
-      base = structuredClone(values);
+      if (imported && typeof imported === 'object' && hasAnyState(imported)) {
+        await importLocalOnce(imported);
+      }
+      try { globalThis.localStorage?.setItem(markerKey, String(Date.now())); } catch { /* ignore */ }
+    }
+
+    if (!trackedSnap.exists()) {
+      await importLocalOnce({});
     }
 
     const applyRemote = (data) => {
